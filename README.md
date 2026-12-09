@@ -42,7 +42,7 @@ O WorkBot transforma a sua lista de requisitos em um gate determinístico + um s
 ## Setup
 
 ```bash
-git clone <seu-repo> workbot && cd workbot
+git clone https://github.com/GabrielNFR/Workbot.git workbot && cd workbot
 
 # 1. config e perfil
 cp config.example.toml config.toml
