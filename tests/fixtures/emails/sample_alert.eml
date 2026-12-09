@@ -1,0 +1,57 @@
+From: Upwork <alerts@upwork.com>
+To: freelancer@example.com
+Subject: New job: Senior Python API Developer
+Date: Tue, 08 Dec 2026 22:00:00 +0000
+Message-ID: <sample-alert-1@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="BOUNDARY-WORKBOT"
+
+--BOUNDARY-WORKBOT
+Content-Type: text/plain; charset="utf-8"
+
+New jobs matching your saved search.
+
+Senior Python API Developer
+Posted 2 hours ago
+Budget: $40.00-$60.00/hr
+Expert
+Proposals: 5 to 10
+We need a FastAPI service with Postgres and a small React dashboard.
+Payment verified - 4.9 stars - $12k spent
+https://www.upwork.com/jobs/~01aaaaaaaaaaaaaaaa
+
+WordPress site migration
+Posted 1 day ago
+Fixed-price: $80
+Payment unverified - 20 to 30 proposals
+Migrate an old WordPress site to a new host.
+https://www.upwork.com/jobs/~02bbbbbbbbbbbbbbbb
+
+--BOUNDARY-WORKBOT
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<p>New jobs matching your saved search.</p>
+
+<div class="job-card">
+  <a href="https://www.upwork.com/jobs/~01aaaaaaaaaaaaaaaa">Senior Python API Developer</a>
+  <p>Posted 2 hours ago</p>
+  <p>Budget: $40.00-$60.00/hr</p>
+  <p>Expert</p>
+  <p>Proposals: 5 to 10</p>
+  <p>We need a FastAPI service with Postgres and a small React dashboard.</p>
+  <p>Payment verified &middot; 4.9&#9733; &middot; $12k spent</p>
+  <a href="https://www.upwork.com/jobs/~01aaaaaaaaaaaaaaaa">View job</a>
+</div>
+
+<div class="job-card">
+  <a href="https://www.upwork.com/jobs/~02bbbbbbbbbbbbbbbb">WordPress site migration</a>
+  <p>Posted 1 day ago</p>
+  <p>Fixed-price: $80</p>
+  <p>Payment unverified &middot; 20 to 30 proposals</p>
+  <p>Migrate an old WordPress site to a new host. PHP and WordPress experience required.</p>
+  <a href="https://www.upwork.com/jobs/~02bbbbbbbbbbbbbbbb">View job</a>
+</div>
+</body></html>
+
+--BOUNDARY-WORKBOT--

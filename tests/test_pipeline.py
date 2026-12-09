@@ -1,0 +1,136 @@
+import json
+import os
+import unittest
+
+from tests.helpers import (
+    cleanup_data_dir,
+    make_data_dir,
+    make_job,
+    make_llm_providers,
+    make_profile,
+    make_settings,
+)
+from workbot.analyze.llm import LlmClient
+from workbot.config import LlmSettings
+from workbot.dispatch import Dispatcher
+from workbot.http import HttpError
+from workbot.pipeline import Pipeline
+from workbot.store import Store
+
+
+class FakeNotifier:
+    def __init__(self) -> None:
+        self.alerts = []
+        self.digests = []
+
+    def send_alert(self, alert) -> None:
+        self.alerts.append(alert)
+
+    def send_digest(self, alerts) -> None:
+        self.digests.append(alerts)
+
+    def send_text(self, text) -> None:  # pragma: no cover - unused
+        pass
+
+
+class FakeSource:
+    def __init__(self, jobs) -> None:
+        self.jobs = jobs
+
+    def fetch(self):
+        return list(self.jobs)
+
+
+def _chat_payload(payload, score=90):
+    urls = [item["url"] for item in json.loads(payload["messages"][1]["content"])["jobs"]]
+    content = json.dumps(
+        {
+            "results": [
+                {"url": url, "score": score, "verdict": "apply", "fits": ["FastAPI"]}
+                for url in urls
+            ]
+        }
+    )
+    return {"choices": [{"message": {"content": content}}]}
+
+
+class PipelineTests(unittest.TestCase):
+    def setUp(self) -> None:
+        os.environ["TEST_FREE_KEY"] = "free-key"
+        os.environ["TEST_PAID_KEY"] = "paid-key"
+        self.data_dir = make_data_dir()
+        self.store = Store(self.data_dir / "workbot.db")
+        self.settings = make_settings(
+            self.data_dir,
+            llm=LlmSettings(strategy="free_then_paid", providers=make_llm_providers()),
+        )
+        self.profile = make_profile()
+        self.notifier = FakeNotifier()
+
+    def tearDown(self) -> None:
+        self.store.close()
+        cleanup_data_dir(self.data_dir)
+        os.environ.pop("TEST_FREE_KEY", None)
+        os.environ.pop("TEST_PAID_KEY", None)
+
+    def _pipeline(self, request=None):
+        request = request or (lambda url, **kwargs: _chat_payload(kwargs["payload"]))
+        llm = LlmClient(self.settings.llm, request=request)
+        return Pipeline(self.settings, self.profile, self.store, self.notifier, llm=llm)
+
+    def test_first_run_bootstraps_without_notifying(self) -> None:
+        report = self._pipeline().process([make_job()], bootstrap=True)
+        self.assertTrue(report.bootstrap)
+        self.assertEqual(report.alerts, 0)
+        self.assertEqual(self.notifier.alerts, [])
+        self.assertEqual(self.store.kv_get("bootstrapped"), "1")
+
+    def test_second_run_skips_known_jobs(self) -> None:
+        job = make_job()
+        pipeline = self._pipeline()
+        pipeline.process([job], bootstrap=True)
+        report = pipeline.process([job])
+        self.assertEqual(report.fetched, 1)
+        self.assertEqual(report.new, 0)
+
+    def test_new_job_is_scored_and_alerted(self) -> None:
+        pipeline = self._pipeline()
+        report = pipeline.process([make_job()])
+        self.assertEqual(report.new, 1)
+        self.assertEqual(report.alerts, 1)
+        self.assertEqual(report.llm_provider, "free")
+        self.assertEqual(len(self.notifier.alerts), 1)
+
+    def test_rejected_job_is_not_scored(self) -> None:
+        job = make_job(
+            job_type="fixed", budget_min_usd=50.0, budget_max_usd=50.0, budget_raw="$50"
+        )
+        report = self._pipeline().process([job])
+        self.assertEqual(report.rejected, 1)
+        self.assertEqual(report.alerts, 0)
+        self.assertIsNone(self.store.get_score(job.canonical_url))
+
+    def test_llm_failure_falls_back_to_rules_only_alert(self) -> None:
+        def request(url, **kwargs):
+            raise HttpError(503, "indisponivel")
+
+        report = self._pipeline(request=request).process([make_job()])
+        self.assertIsNotNone(report.llm_error)
+        self.assertEqual(report.alerts, 1)
+        alert = self.notifier.alerts[0]
+        self.assertIsNone(alert.score)
+        self.assertEqual(self.store.kv_get("llm_consecutive_failures"), "1")
+
+    def test_run_once_bootstraps_then_processes(self) -> None:
+        job = make_job()
+        pipeline = self._pipeline()
+        first = pipeline.run_once(FakeSource([job]))
+        self.assertTrue(first.bootstrap)
+        second = pipeline.run_once(FakeSource([job, make_job()]))
+        self.assertFalse(second.bootstrap)
+        self.assertEqual(second.new, 1)
+        self.assertEqual(second.alerts, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

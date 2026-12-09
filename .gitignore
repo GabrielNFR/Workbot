@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data (never commit)
+config.toml
+profile.toml
+samples/
+*.db
+*.db-wal
+*.db-shm
+*.log
+backups/
+dist/
+.ci-tmp/
+.workbot/
+
+# Real captured emails (only redacted fixtures belong in tests/fixtures)
+*.eml
+!tests/fixtures/emails/*.eml
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

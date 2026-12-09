@@ -1,0 +1,24 @@
+# Your requirements list. This is the only file you edit to change the filter.
+
+[identity]
+headline = "Dev full-stack (Python/React) focado em automacao, APIs e SaaS"
+
+[rates]
+# Hourly floor compares against the TOP of the range: a $10-$25/h post passes.
+hourly_min_usd = 20
+# Fixed floor: short, simple jobs above this value are explicitly welcome.
+fixed_min_usd = 100
+
+[skills]
+core = ["Python", "FastAPI", "React", "TypeScript"]
+strong = ["Postgres", "Docker", "AWS", "Playwright"]
+avoid = ["WordPress", "Shopify", "PHP"]
+
+[dealbreakers]
+phrases = [
+  "unpaid test",
+  "teste gratis",
+  "trabalho gratuito",
+  "agencia apenas",
+  "precisa estar online 9-5",
+]

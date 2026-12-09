@@ -1,0 +1,65 @@
+# WorkBot configuration. Copy to config.toml and adjust.
+# Secrets never live here: they are read from environment variables.
+
+[app]
+# Relative paths resolve against the project root. Empty means
+# %LOCALAPPDATA%\WorkBot on Windows, ~/.local/share/WorkBot elsewhere.
+data_dir = ".workbot"
+poll_seconds = 120
+log_level = "INFO"
+
+[imap]
+host = "imap.gmail.com"
+port = 993
+user = "seu-email@gmail.com"
+# Create an app password for the mailbox and export it under this name:
+#   setx WORKBOT_IMAP_PASSWORD "xxxx xxxx xxxx xxxx"
+password_env = "WORKBOT_IMAP_PASSWORD"
+mailbox = "INBOX"
+# Gmail filter recommendation: from:(upwork.com) -> label "WorkBot",
+# then point mailbox at "WorkBot" and keep the two filters below empty.
+sender_contains = "upwork.com"
+subject_contains = ""
+initial_lookback_days = 2
+
+[llm]
+# free_then_paid | free_only | paid_only | off
+strategy = "free_then_paid"
+max_jobs_per_call = 8
+timeout_s = 45
+
+# Free provider first: a paid call only happens when this one fails.
+[[llm.providers]]
+name = "openrouter"
+base_url = "https://openrouter.ai/api/v1"
+# List current free ids with: workbot llm-models
+model = "COLOQUE_AQUI_O_ID_FREE"
+api_key_env = "OPENROUTER_API_KEY"
+
+[[llm.providers]]
+name = "deepseek"
+base_url = "https://api.deepseek.com"
+model = "deepseek-chat"
+api_key_env = "DEEPSEEK_API_KEY"
+
+[notify]
+alert_min = 72
+digest_min = 55
+max_per_hour = 6
+burst_window_min = 10
+burst_count = 3
+digest_delay_min = 15
+# true = print payloads instead of sending. Flip only after selftest passes.
+dry_run = true
+
+[gates]
+require_payment_verified = true
+max_proposals = 15
+max_job_age_hours = 12
+unknown_budget = "allow"
+
+# Uncomment after creating the bot with @BotFather and sending it /start.
+# [telegram]
+# token_env = "WORKBOT_TELEGRAM_TOKEN"
+# chat_id = 0
+# allowed_chat_ids = []

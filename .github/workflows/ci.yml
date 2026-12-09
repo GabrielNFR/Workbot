@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Compile
+        run: python -m compileall -q workbot
+
+      - name: Unit tests (offline)
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Config check
+        run: >
+          python -m workbot
+          --config config.example.toml
+          --profile profile.example.toml
+          config-check
+
+      - name: Offline pipeline run
+        run: python -m workbot fake-run
+
+      - name: Repo hygiene (secrets and artifacts)
+        run: python scripts/check_repo_hygiene.py
+
+  package:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build source archive
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix="workbot-${GITHUB_REF_NAME}/" \
+            --output "dist/workbot-${GITHUB_REF_NAME}.zip" HEAD
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: workbot-${{ github.ref_name }}
+          path: dist/*.zip

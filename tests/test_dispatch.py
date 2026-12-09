@@ -1,0 +1,90 @@
+import unittest
+from datetime import timedelta
+
+from tests.helpers import cleanup_data_dir, make_data_dir, make_job, make_settings
+from workbot.config import NotifySettings
+from workbot.dispatch import Dispatcher
+from workbot.models import Score, utcnow
+from workbot.store import Store
+
+
+class FakeNotifier:
+    def __init__(self) -> None:
+        self.alerts = []
+        self.digests = []
+        self.texts = []
+
+    def send_alert(self, alert) -> None:
+        self.alerts.append(alert)
+
+    def send_digest(self, alerts) -> None:
+        self.digests.append(alerts)
+
+    def send_text(self, text) -> None:
+        self.texts.append(text)
+
+
+class DispatchTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.data_dir = make_data_dir()
+        self.store = Store(self.data_dir / "workbot.db")
+        self.settings = make_settings(self.data_dir, notify=NotifySettings(dry_run=True))
+        self.notifier = FakeNotifier()
+        self.dispatcher = Dispatcher(self.notifier, self.store, self.settings)
+
+    def tearDown(self) -> None:
+        self.store.close()
+        cleanup_data_dir(self.data_dir)
+
+    def _persist(self, job) -> None:
+        self.store.save_job(job)
+
+    def test_high_score_alerts(self) -> None:
+        job = make_job()
+        self._persist(job)
+        action = self.dispatcher.handle(job, Score(85, "apply"), ["skills: Python"])
+        self.assertEqual(action, "alert")
+        self.assertEqual(len(self.notifier.alerts), 1)
+
+    def test_duplicate_is_ignored(self) -> None:
+        job = make_job()
+        self._persist(job)
+        self.dispatcher.handle(job, Score(85, "apply"), [])
+        self.assertEqual(self.dispatcher.handle(job, Score(85, "apply"), []), "duplicate")
+
+    def test_low_score_is_skipped(self) -> None:
+        job = make_job()
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, Score(40, "skip"), []), "skip")
+
+    def test_mid_score_goes_to_digest(self) -> None:
+        job = make_job()
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, Score(60, "maybe"), []), "held")
+        self.assertEqual(self.dispatcher.flush_digest(force=True), 1)
+        self.assertEqual(len(self.notifier.digests), 1)
+        self.assertEqual(self.notifier.alerts, [])
+
+    def test_stale_job_is_held(self) -> None:
+        job = make_job(posted_at=utcnow() - timedelta(days=2))
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, Score(90, "apply"), []), "held")
+
+    def test_rate_cap_holds_alert(self) -> None:
+        for index in range(6):
+            self.store.record_notification(
+                f"https://www.upwork.com/jobs/~cap{index:013d}", "telegram", "alert"
+            )
+        job = make_job()
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, Score(90, "apply"), []), "held")
+
+    def test_rules_only_alert_when_no_score(self) -> None:
+        job = make_job()
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, None, ["budget desconhecido"]), "alert")
+        self.assertEqual(len(self.notifier.alerts), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
