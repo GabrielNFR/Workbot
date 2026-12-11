@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $ProjectRoot
 
 $dirty = git status --porcelain
-if ($dirty) { throw "Worktree sujo. Commit ou descarte antes de fazer deploy." }
+if ($dirty) { throw "Dirty worktree. Commit or discard changes before deploying." }
 
 $previous = (git describe --tags --abbrev=0 2>$null)
 if (-not $previous) { $previous = (git rev-parse HEAD) }
@@ -32,7 +32,7 @@ if (Test-Path $db) {
 }
 
 function Rollback {
-  Write-Host "ROLLBACK para $previous"
+  Write-Host "ROLLBACK to $previous"
   git checkout $previous | Out-Null
   if (Test-Path (Join-Path $backupDir "workbot-$stamp.db")) {
     Copy-Item (Join-Path $backupDir "workbot-$stamp.db") $db -Force
@@ -46,22 +46,22 @@ git checkout $Tag | Out-Null
 
 Write-Host "selftest"
 & $Python -m workbot selftest
-if ($LASTEXITCODE -ne 0) { Rollback; throw "selftest falhou" }
+if ($LASTEXITCODE -ne 0) { Rollback; throw "selftest failed" }
 
 $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
 if ($task) {
-  Write-Host "reiniciando tarefa $TaskName"
+  Write-Host "restarting task $TaskName"
   Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
   Start-ScheduledTask -TaskName $TaskName
 }
 else {
-  Write-Host "tarefa '$TaskName' nao existe (autostart por Startup?)."
-  Write-Host "reinicie o daemon manualmente: logoff/login ou wscript no WorkBot.vbs da pasta Startup."
+  Write-Host "task '$TaskName' does not exist (autostart through Startup?)."
+  Write-Host "restart the daemon manually: logoff/login or wscript on WorkBot.vbs in the Startup folder."
 }
 
 Start-Sleep -Seconds 20
 & $Python -m workbot status
-if ($LASTEXITCODE -ne 0) { Rollback; throw "status falhou apos restart" }
+if ($LASTEXITCODE -ne 0) { Rollback; throw "status failed after restart" }
 
-Write-Host "deploy de $Tag concluido"
+Write-Host "deploy of $Tag finished"

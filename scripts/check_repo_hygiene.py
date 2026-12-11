@@ -33,12 +33,12 @@ def main() -> int:
     try:
         files = tracked_files()
     except (OSError, subprocess.CalledProcessError) as exc:
-        print(f"nao consegui listar arquivos do git: {exc}", file=sys.stderr)
+        print(f"could not list git files: {exc}", file=sys.stderr)
         return 2
 
     for name in files:
         if FORBIDDEN_TRACKED.search(name):
-            problems.append(f"artefato versionado: {name}")
+            problems.append(f"versioned artifact: {name}")
 
         path = ROOT / name
         if not path.is_file() or path.stat().st_size > MAX_BYTES:
@@ -49,14 +49,14 @@ def main() -> int:
             continue
         for label, pattern in SECRET_PATTERNS.items():
             if pattern.search(text):
-                problems.append(f"possivel segredo ({label}) em {name}")
+                problems.append(f"possible secret ({label}) in {name}")
 
     for problem in problems:
-        print(f"ERRO: {problem}", file=sys.stderr)
+        print(f"ERROR: {problem}", file=sys.stderr)
 
     if problems:
         return 1
-    print(f"higiene ok: {len(files)} arquivos versionados, nenhum segredo aparente")
+    print(f"hygiene ok: {len(files)} tracked files, no obvious secrets")
     return 0
 
 

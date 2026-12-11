@@ -11,8 +11,8 @@ $target = Join-Path ([Environment]::GetFolderPath("Startup")) "WorkBot.vbs"
 
 if (Test-Path $target) {
   Remove-Item $target -Force
-  Write-Host "Inicializacao automatica removida: $target"
+  Write-Host "Autostart removed: $target"
 }
 else {
-  Write-Host "Nada para remover: $target nao existe."
+  Write-Host "Nothing to remove: $target does not exist."
 }

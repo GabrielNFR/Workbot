@@ -20,10 +20,10 @@ $configPath = Join-Path $ProjectRoot "config.toml"
 $launcher = Join-Path $ProjectRoot "scripts\workbot.ps1"
 
 if (-not (Test-Path $configPath)) {
-  throw "config.toml nao encontrado em $ProjectRoot. Copie config.example.toml primeiro."
+  throw "config.toml not found in $ProjectRoot. Copy config.example.toml first."
 }
 if (-not (Test-Path $launcher)) {
-  throw "launcher nao encontrado em $launcher."
+  throw "launcher not found at $launcher."
 }
 
 $arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcher`" daemon"
@@ -49,9 +49,9 @@ Register-ScheduledTask `
   -Action $action `
   -Trigger $trigger `
   -Settings $settings `
-  -Description "WorkBot: alertas de vagas do Upwork filtrados por IA" `
+  -Description "WorkBot: Upwork job alerts filtered by rules and an LLM" `
   -Force | Out-Null
 
-Write-Host "Tarefa '$TaskName' registrada para iniciar no logon da sua conta."
-Write-Host "Iniciar agora:  Start-ScheduledTask -TaskName $TaskName"
-Write-Host "Ver estado:     Get-ScheduledTask -TaskName $TaskName | Get-ScheduledTaskInfo"
+Write-Host "Task '$TaskName' registered to start at logon for your account."
+Write-Host "Start now:   Start-ScheduledTask -TaskName $TaskName"
+Write-Host "Check state: Get-ScheduledTask -TaskName $TaskName | Get-ScheduledTaskInfo"

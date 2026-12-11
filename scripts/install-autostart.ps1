@@ -17,7 +17,7 @@ $ErrorActionPreference = "Stop"
 
 $launcher = Join-Path $ProjectRoot "scripts\workbot.ps1"
 if (-not (Test-Path $launcher)) {
-  throw "launcher nao encontrado em $launcher"
+  throw "launcher not found at $launcher"
 }
 
 $startup = [Environment]::GetFolderPath("Startup")
@@ -29,6 +29,6 @@ sh.Run "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -F
 "@
 
 Set-Content -Path $target -Value $content -Encoding ASCII
-Write-Host "Inicializacao automatica instalada em:"
+Write-Host "Autostart installed at:"
 Write-Host "  $target"
-Write-Host "No proximo login o WorkBot sobe sozinho, sem janela."
+Write-Host "On the next login WorkBot starts by itself, without a window."
