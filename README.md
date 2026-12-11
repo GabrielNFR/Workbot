@@ -21,7 +21,7 @@ O WorkBot transforma a sua lista de requisitos em um gate determinístico + um s
 1. **Ingestão** — um poll de 2 minutos no IMAP lerá apenas e-mails do Upwork (filtro de remetente configurável). O e-mail cru é guardado comprimido, com versão do parser, para reprocessar quando o layout mudar.
 2. **Parser** — não depende de classes CSS: encontra os links `upwork.com/jobs/~…` no HTML, recorta o texto em volta e extrai título, budget, cliente, propostas, data. Campo ausente vira `null`; o gate não rejeita por ausência.
 3. **Regras** — piso hourly (compara com o **teto** da faixa), piso fixo, dealbreakers, skills core, pagamento verificado, teto de propostas. Barato, determinístico e auditável.
-4. **LLM** — só o que passou nas regras é pontuado, em lote de 8. Cadeia free → pago: o modelo pago só é chamado quando o grátis falha objetivamente (429, timeout, JSON inválido). Score 0-100 com motivos, riscos e um ângulo de abordagem.
+4. **LLM** — só o que passou nas regras é pontuado, em lote de 8. Cadeia: modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O pago só entra quando os free falham objetivamente (429, timeout, JSON inválido). Score 0-100 com motivos, riscos e um ângulo de abordagem.
 5. **Dispatch** — ≥72 alerta, 55-71 entra em resumo, >12h entra em resumo, >3 em 10 min vira resumo, teto de 6/hora.
 6. **Feedback** — 👍/👎 ficam no SQLite; `workbot stats` mostra a precisão e sugere ajuste de perfil (nada muda sozinho).
 
@@ -70,11 +70,22 @@ python -m workbot run
 python -m workbot daemon
 ```
 
-Instalação no Windows (inicia no logon, sem admin):
+No Windows, use o launcher em vez de chamar o Python direto. Ele lê os segredos e o bundle de certificados do registro da sua conta e escolhe o interpretador disponível:
 
 ```powershell
-.\scripts\install-task.ps1 -Python "C:\caminho\pythonw.exe"
+.\scripts\workbot.cmd selftest
+.\scripts\workbot.cmd daemon
 ```
+
+Início automático no login, sem admin e sem Task Scheduler (pasta Startup por usuário):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1
+```
+
+O script cria `WorkBot.vbs` em `%APPDATA%\...\Startup`, que sobe o daemon oculto. Remova com `uninstall-autostart.ps1`. Em máquinas onde o Task Scheduler funciona, `install-task.ps1` é a alternativa com reinício automático em caso de falha.
+
+O launcher define `SSL_CERT_FILE` quando encontra um bundle local (msys ou Git). Com o Python oficial do python.org isso normalmente não é necessário.
 
 ## Uso
 
@@ -90,6 +101,8 @@ Instalação no Windows (inicia no logon, sem admin):
 | `workbot llm-models` | Lista modelos com preço zero no provedor |
 | `workbot fake-run` | Pipeline offline sobre a fixture, para CI/demo |
 
+No Windows, prefixe com `.\scripts\workbot.cmd` (ex.: `.\scripts\workbot.cmd status`). O `workbot` puro funciona quando o Python certo está no PATH e as variáveis já estão no processo.
+
 No Telegram, depois que o daemon estiver rodando: `/job <link> <descrição>`, `/status`, `/stats`, `/last`, `/help`.
 
 ## Perfil de requisitos
@@ -97,26 +110,37 @@ No Telegram, depois que o daemon estiver rodando: `/job <link> <descrição>`, `
 `profile.toml` é o coração do filtro:
 
 ```toml
+[identity]
+headline = "Back-end (Java/Spring, Python/Django). Início de carreira."
+summary = "Estudante de CS, primeira oportunidade. Projetos com Spring Boot, Django e C."
+
 [rates]
 hourly_min_usd = 20     # compara com o teto da faixa: $10-$25/h passa
 fixed_min_usd = 100     # trabalho curto e simples acima disso é bem-vindo
 
 [skills]
-core = ["Python", "FastAPI", "React", "TypeScript"]
-strong = ["Postgres", "Docker", "AWS"]
+core = ["Java", "Spring", "Python", "Django", "React", "TypeScript"]
+strong = ["Spring Boot", "PostgreSQL", "Docker", "GitHub Actions", "AWS"]
 avoid = ["WordPress", "PHP"]
 
 [dealbreakers]
 phrases = ["unpaid test", "teste gratis", "agencia apenas"]
 ```
 
+Como ler:
+
+- `core` é um gate "OU": basta uma aparecer na vaga para ela passar. Só entram tecnologias concretas; termo genérico como "API" ou "Web Development" deixaria passar tudo.
+- `strong` é contexto para o LLM, sem cortar vaga.
+- `summary` diz ao modelo o seu nível. Ele penaliza vaga muito acima (5+ anos, liderança) e valoriza vaga coerente com início de carreira.
+- `avoid` corta stack que você não quer manter.
+
 O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige fronteira de palavra (`react` não casa com `reactive`).
 
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 75+ testes, 100% offline
-python -m workbot fake-run                       # demo do pipeline
+python -m unittest discover -s tests -t . -v     # 77 testes, 100% offline
+python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```
 
@@ -131,7 +155,7 @@ workbot/            núcleo (config, store, pipeline, dispatch, cli)
   analyze/          rules, llm, prompt
   notify/           telegram, console
 tests/              fixtures e testes offline
-scripts/            install-task, deploy, check_repo_hygiene
+scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, check_repo_hygiene
 docs/architecture.md
 ```
 
@@ -147,6 +171,7 @@ Mais detalhes de fluxo, contrato de dados e modos de falha em [docs/architecture
 ## Roadmap
 
 - [ ] Capturar e mapear o layout real do e-mail de alerta (fixtures reais)
+- [ ] Lockfile e comando `stop`, para reiniciar sem duplicar daemon
 - [ ] Adapter WhatsApp Cloud API (o Telegram é o canal inicial)
 - [ ] Resumo diário opcional e relatório semanal de precisão
 - [ ] Fonte via webhook/RSS para qualquer provedor de feed

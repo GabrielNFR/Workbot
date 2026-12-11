@@ -47,7 +47,7 @@ O daemon nunca inicia conexão com o Upwork. Só IMAP, LLM e Telegram.
 1. `fetch()` busca UIDs novos (`UID n:*`), baixa RFC822 e grava o MIME comprimido; dedupe por `Message-ID`.
 2. Parser gera `Job[]`; dedupe por id do job.
 3. Cada vaga nova passa pelo gate: budget, dealbreakers, skill core, cliente, propostas.
-4. Sobras vão em lotes de 8 para o LLM (free → pago em falha objetiva).
+4. Sobras vão em lotes de 8 para o LLM. A cadeia tenta o modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O prompt carrega headline, resumo do freelancer (nível e provas), pisos, skills core/fortes/evitar e dealbreakers.
 5. Dispatch: alerta, segura para resumo, ou descarta. Feedback vai para o SQLite.
 
 ### F2 — manual
@@ -71,7 +71,7 @@ IMAP é stateful: e-mails não expiram. Na volta, tudo é processado; vagas com 
 | LLM 429/timeout/JSON inválido | tenta o próximo provedor; 3 falhas → modo só-regras |
 | Telegram 429 | erro registrado; próximo ciclo tenta de novo |
 | Banco travado | WAL + writer único |
-| Duas instâncias | lockfile no daemon (roadmap) |
+| Duas instâncias | dedupe por `Message-ID` evita alerta duplicado; lockfile de processo está no roadmap |
 
 ## Estados de uma vaga
 
@@ -91,9 +91,17 @@ new → rejected
 - **Resumo em vez de enxurrada.** Mais de 3 alertas em 10 min, ou 6 na hora, viram uma mensagem.
 - **Nada de segredo em arquivo.** Chaves só em variáveis de ambiente; CI falha se aparecer padrão de segredo versionado.
 
+## Runtime no Windows
+
+- `scripts/workbot.cmd` chama `workbot.ps1`, que hidrata `WORKBOT_IMAP_PASSWORD`, `WORKBOT_TELEGRAM_TOKEN`, `OPENROUTER_API_KEY` e `DEEPSEEK_API_KEY` a partir do registro do usuário e define `SSL_CERT_FILE` quando encontra um bundle local (msys/Git). Isso evita depender de "abrir um terminal novo" depois de `setx`.
+- Início automático: `install-autostart.ps1` grava um `.vbs` na pasta Startup do usuário. Sem admin, sem Task Scheduler. `uninstall-autostart.ps1` remove.
+- Alternativa com reinício em caso de falha: `install-task.ps1`, quando o Task Scheduler permite criar a tarefa.
+- Logs em `.workbot/workbot.log`, rotativo, com o mesmo formato do console.
+- O daemon não tem lockfile: rodar `daemon` duas vezes duplica o polling. A dedupe por `Message-ID` impede alerta duplicado, mas lockfile e comando `stop` estão no roadmap.
+
 ## CI/CD
 
 - CI: matriz Ubuntu/Windows, Python 3.13, compile + testes offline + `config-check` + `fake-run` + higiene.
 - Release: tag `vX.Y.Z` gera zip via `git archive`.
-- Deploy manual: backup do SQLite → checkout da tag → `selftest` (config, banco, IMAP, Telegram, LLM) → restart da tarefa → `status`; rollback automático para a tag anterior se algo falhar.
+- Deploy manual: backup do SQLite → checkout da tag → `selftest` (config, banco, IMAP, Telegram, LLM) → restart da tarefa agendada, ou aviso para reiniciar o autostart manualmente → `status`; rollback automático para a tag anterior se algo falhar.
 - Migrations são aditivas: código antigo consegue ler o banco novo, então rollback não corrompe dados.

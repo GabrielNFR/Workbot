@@ -289,6 +289,11 @@ def cmd_fake_run() -> int:
         )
         profile = load_profile(PROJECT_ROOT / "profile.example.toml")
         parsed = parse_email(DEFAULT_FIXTURE.read_bytes())
+        for job in parsed.jobs:
+            # The fixture is a frozen e-mail; without this the age gate would
+            # hold everything once the file is older than max_job_age_hours.
+            job.posted_at = None
+            job.posted_source = "fixture"
         print(f"fixture: {len(parsed.jobs)} vaga(s)")
         return _process_jobs(
             settings, profile, parsed.jobs, bootstrap=False, no_llm=True, console=True

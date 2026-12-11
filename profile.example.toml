@@ -2,6 +2,8 @@
 
 [identity]
 headline = "Dev full-stack (Python/React) focado em automacao, APIs e SaaS"
+# Optional: one paragraph for the model about your level and proof.
+summary = ""
 
 [rates]
 # Hourly floor compares against the TOP of the range: a $10-$25/h post passes.

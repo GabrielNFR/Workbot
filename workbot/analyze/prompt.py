@@ -25,6 +25,9 @@ Regras:
   apenas por ser pequeno.
 - Penalize escopo vago, prazo irreal, excesso de skills por preco baixo, pedido
   de trabalho gratuito, e sinais de cliente ruim.
+- Leve em conta o nivel declarado no resumo do perfil: vaga muito acima do
+  nivel (5+ anos, lideranca, arquitetura) perde pontos; vaga coerente com
+  inicio de carreira ganha.
 - Score 0-100: 85+ excelente, 70-84 bom, 55-69 duvidoso, <55 descartar.
 - verdict: "apply" (>=70), "maybe" (55-69), "skip" (<55).
 - Escreva em portugues do Brasil, frases curtas.

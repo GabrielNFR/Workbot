@@ -48,10 +48,17 @@ Write-Host "selftest"
 & $Python -m workbot selftest
 if ($LASTEXITCODE -ne 0) { Rollback; throw "selftest falhou" }
 
-Write-Host "reiniciando tarefa $TaskName"
-Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-Start-Sleep -Seconds 2
-Start-ScheduledTask -TaskName $TaskName
+$task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+if ($task) {
+  Write-Host "reiniciando tarefa $TaskName"
+  Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
+  Start-ScheduledTask -TaskName $TaskName
+}
+else {
+  Write-Host "tarefa '$TaskName' nao existe (autostart por Startup?)."
+  Write-Host "reinicie o daemon manualmente: logoff/login ou wscript no WorkBot.vbs da pasta Startup."
+}
 
 Start-Sleep -Seconds 20
 & $Python -m workbot status

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 — em desenvolvimento
+
+- Cadeia de LLM com modelo free fixo, router `openrouter/free` e provedor pago como último recurso. O score registra qual provedor respondeu.
+- Perfil ganhou `summary` (nível e provas). O prompt penaliza vaga muito acima do nível declarado.
+- Launcher Windows `scripts/workbot.ps1` e `workbot.cmd`: hidrata segredos e bundle de CAs a partir do registro.
+- Início automático no login pela pasta Startup (`install-autostart.ps1` e `uninstall-autostart.ps1`).
+- `fake-run` ficou determinístico: a fixture antiga não cai mais no gate de idade.
+- Suíte com 77 testes offline.
+
 ## 0.1.0 — em desenvolvimento
 
 Primeira versão do núcleo, validada offline.

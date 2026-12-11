@@ -25,17 +25,24 @@ class Profile:
     avoid_skills: tuple[str, ...] = ()
     dealbreakers: tuple[str, ...] = ()
     headline: str = ""
+    summary: str = ""
 
     def prompt_summary(self) -> str:
         lines = [
             f"Headline: {self.headline or 'n/a'}",
-            f"Piso hourly: US$ {self.rates.hourly_min_usd:.0f}/h",
-            f"Piso fixo: US$ {self.rates.fixed_min_usd:.0f}",
-            "Skills core: " + ", ".join(self.core_skills),
-            "Skills fortes: " + ", ".join(self.strong_skills),
-            "Evitar: " + ", ".join(self.avoid_skills),
-            "Dealbreakers: " + "; ".join(self.dealbreakers),
         ]
+        if self.summary:
+            lines.append(f"Resumo do freelancer: {self.summary}")
+        lines.extend(
+            [
+                f"Piso hourly: US$ {self.rates.hourly_min_usd:.0f}/h",
+                f"Piso fixo: US$ {self.rates.fixed_min_usd:.0f}",
+                "Skills core: " + ", ".join(self.core_skills),
+                "Skills fortes: " + ", ".join(self.strong_skills),
+                "Evitar: " + ", ".join(self.avoid_skills),
+                "Dealbreakers: " + "; ".join(self.dealbreakers),
+            ]
+        )
         return "\n".join(lines)
 
 
@@ -75,7 +82,9 @@ def load_profile(path: str | Path) -> Profile:
     avoid = _as_str_tuple(skills_raw.get("avoid"), "skills.avoid", errors)
     dealbreakers = _as_str_tuple(dealbreakers_raw.get("phrases"), "dealbreakers.phrases", errors)
 
-    headline = str(raw.get("identity", {}).get("headline", "") if raw.get("identity") else "")
+    identity_raw = raw.get("identity", {}) or {}
+    headline = str(identity_raw.get("headline", ""))
+    summary = str(identity_raw.get("summary", "")).strip()
 
     if not core:
         errors.append("skills.core deve ter ao menos uma skill")
@@ -90,4 +99,5 @@ def load_profile(path: str | Path) -> Profile:
         avoid_skills=avoid,
         dealbreakers=dealbreakers,
         headline=headline,
+        summary=summary,
     )
