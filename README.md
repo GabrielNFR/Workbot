@@ -1,122 +1,124 @@
 # WorkBot
 
-Filtro pessoal de vagas do Upwork: lê os alertas por e-mail, aplica as suas regras, pontua o que sobrou com um LLM e manda no Telegram só o que vale gastar Connects — com link direto e um botão de feedback.
+[English](README.md) | [Português](README.pt-BR.md)
 
-O robô **não acessa o Upwork**. Ele lê a sua caixa de e-mail, decide, armazena e avisa. Quem gera o alerta é o canal oficial (Freelancer Plus) ou qualquer fonte que você plugue depois.
+A personal Upwork job filter: it reads job alert e-mails, applies your rules, scores the survivors with an LLM and pushes only the ones worth spending Connects on to Telegram, with a direct link and a feedback button.
+
+The bot **never touches Upwork**. It reads your mailbox, decides, stores and notifies. The alert itself is produced by the official channel (Freelancer Plus) or by any source you plug in later.
 
 ```
-e-mail de alerta → IMAP → parser → dedupe (SQLite) → regras → LLM → Telegram
-                                                        ↑
-                                                  você: 👍 / 👎
+alert e-mail -> IMAP -> parser -> dedupe (SQLite) -> rules -> LLM -> Telegram
+                                                        ^
+                                                  you: 👍 / 👎
 ```
 
-## O problema
+## The problem
 
-Alertas de vaga chegam rápido, mas chegam crus: budget baixo, cliente sem histórico, stack fora do perfil, escopo vago. Triar à mão custa Connects e atenção. E os filtros nativos não sabem o que é "bom para você".
+Job alerts arrive fast but raw: low budgets, clients with no history, stacks outside your profile, vague scope. Screening by hand costs Connects and attention, and native filters do not know what "good for you" means.
 
-O WorkBot transforma a sua lista de requisitos em um gate determinístico + um score explicável, com histórico e feedback para calibrar.
+WorkBot turns your requirements list into a deterministic gate plus an explainable score, with history and feedback to calibrate.
 
-## Como funciona
+## How it works
 
-1. **Ingestão** — um poll de 2 minutos no IMAP lerá apenas e-mails do Upwork (filtro de remetente configurável). O e-mail cru é guardado comprimido, com versão do parser, para reprocessar quando o layout mudar.
-2. **Parser** — não depende de classes CSS: encontra os links `upwork.com/jobs/~…` no HTML, recorta o texto em volta e extrai título, budget, cliente, propostas, data. Campo ausente vira `null`; o gate não rejeita por ausência.
-3. **Regras** — piso hourly (compara com o **teto** da faixa), piso fixo, dealbreakers, skills core, pagamento verificado, teto de propostas. Barato, determinístico e auditável.
-4. **LLM** — só o que passou nas regras é pontuado, em lote de 8. Cadeia: modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O pago só entra quando os free falham objetivamente (429, timeout, JSON inválido). Score 0-100 com motivos, riscos e um ângulo de abordagem.
-5. **Dispatch** — ≥72 alerta, 55-71 entra em resumo, >12h entra em resumo, >3 em 10 min vira resumo, teto de 6/hora.
-6. **Feedback** — 👍/👎 ficam no SQLite; `workbot stats` mostra a precisão e sugere ajuste de perfil (nada muda sozinho).
+1. **Ingestion**: a 2-minute IMAP poll reads only e-mails from the configured sender. The raw e-mail is stored compressed together with a parser version, so a layout change can be reprocessed later.
+2. **Parser**: it does not depend on CSS classes. It finds `upwork.com/jobs/~…` links in the HTML, slices the surrounding text and extracts title, budget, client, proposals and date. A missing field becomes `null`; the gate never rejects for absence.
+3. **Rules**: hourly floor (compared with the **top** of the range), fixed floor, dealbreakers, core skills, verified payment, proposal cap. Cheap, deterministic, auditable.
+4. **LLM**: only what survives the rules is scored, in batches of 8. Chain: pinned free model, then the `openrouter/free` router, then the paid provider. The paid one only runs when the free ones fail objectively (429, timeout, invalid JSON). Score 0-100 with reasons, risks and an angle.
+5. **Dispatch**: 72 or more alerts, 55-71 goes to a digest, older than 12h goes to a digest, more than 3 in 10 minutes becomes one digest, cap of 6 per hour.
+6. **Feedback**: thumbs are stored in SQLite; `workbot stats` shows precision and suggests profile tweaks (nothing changes on its own).
 
-## Por que essas decisões
+## Why these decisions
 
-- **E-mail em vez de raspagem.** O Upwork proíbe automação de navegador e derruba contas por isso. Ler o próprio e-mail não toca no site; é o único caminho automático que mantém a conta fora do risco.
-- **Biblioteca padrão, zero dependências.** `imaplib`, `email`, `html.parser`, `sqlite3`, `urllib`, `tomllib`. Roda em qualquer Python 3.11+, sem `pip install`, sem build, sem supply chain.
-- **Regras antes do LLM.** Corta custo e latência; o modelo recebe poucas vagas por ciclo e responde em JSON validado.
-- **Fonte atrás de interface.** Se um dia o canal mudar (webhook, outro provedor), muda um adapter e o resto fica.
+- **E-mail instead of scraping.** Upwork forbids browser automation and suspends accounts over it. Reading your own e-mail never touches the site; it is the only automatic path that keeps the account out of risk.
+- **Standard library, zero dependencies.** `imaplib`, `email`, `html.parser`, `sqlite3`, `urllib`, `tomllib`. Runs on any Python 3.11+, no `pip install`, no build step, no supply chain.
+- **Rules before the LLM.** Cuts cost and latency; the model receives few jobs per cycle and answers with validated JSON.
+- **Source behind an interface.** If the channel changes (webhook, another provider), one adapter changes and the rest stays.
 
-## Requisitos
+## Requirements
 
-- Python 3.11+ (testado em 3.12 e 3.13).
-- Um e-mail com IMAP e senha de app (Gmail: 2FA + senha de app).
-- Um bot no Telegram (via [@BotFather](https://t.me/BotFather)) e o seu `chat_id`.
-- Opcional: chave do OpenRouter (modelo grátis) e/ou DeepSeek (fallback pago).
+- Python 3.11+ (tested on 3.12 and 3.13).
+- A mailbox with IMAP and an app password (Gmail: 2FA + app password).
+- A Telegram bot (via [@BotFather](https://t.me/BotFather)) and your `chat_id`.
+- Optional: an OpenRouter key (free model) and/or DeepSeek (paid fallback).
 
 ## Setup
 
 ```bash
 git clone https://github.com/GabrielNFR/Workbot.git workbot && cd workbot
 
-# 1. config e perfil
+# 1. config and profile
 cp config.example.toml config.toml
 cp profile.example.toml profile.toml
-# edite os dois (o profile é a sua lista de requisitos)
+# edit both (the profile is your requirements list)
 
-# 2. segredos (nunca em arquivo versionado)
+# 2. secrets (never in a versioned file)
 setx WORKBOT_IMAP_PASSWORD "xxxx xxxx xxxx xxxx"
 setx WORKBOT_TELEGRAM_TOKEN "123456:ABC..."
 setx OPENROUTER_API_KEY "sk-or-..."
 setx DEEPSEEK_API_KEY "sk-..."
-# abra um terminal novo para as variáveis valerem
+# open a new terminal so the variables are visible
 
-# 3. valide
+# 3. validate
 python -m workbot config-check
 python -m workbot selftest
 
-# 4. primeira leitura: marca o que já existe como visto, sem notificar
+# 4. first read: mark existing mail as seen, no notifications
 python -m workbot backfill
 
-# 5. ciclo único (dry-run por padrão: imprime em vez de enviar)
+# 5. single cycle (dry-run by default: prints instead of sending)
 python -m workbot run
 
-# 6. quando confiar: dry_run = false no config e
+# 6. when you trust it: set dry_run = false in the config, then
 python -m workbot daemon
 ```
 
-No Windows, use o launcher em vez de chamar o Python direto. Ele lê os segredos e o bundle de certificados do registro da sua conta e escolhe o interpretador disponível:
+On Windows, use the launcher instead of calling Python directly. It reads secrets and the CA bundle from your user registry and picks the available interpreter:
 
 ```powershell
 .\scripts\workbot.cmd selftest
 .\scripts\workbot.cmd daemon
 ```
 
-Início automático no login, sem admin e sem Task Scheduler (pasta Startup por usuário):
+Autostart at login, no admin and no Task Scheduler (per-user Startup folder):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1
 ```
 
-O script cria `WorkBot.vbs` em `%APPDATA%\...\Startup`, que sobe o daemon oculto. Remova com `uninstall-autostart.ps1`. Em máquinas onde o Task Scheduler funciona, `install-task.ps1` é a alternativa com reinício automático em caso de falha.
+The script writes `WorkBot.vbs` into `%APPDATA%\...\Startup`, which starts the daemon hidden. Remove it with `uninstall-autostart.ps1`. On machines where Task Scheduler works, `install-task.ps1` is the alternative with automatic restart on failure.
 
-O launcher define `SSL_CERT_FILE` quando encontra um bundle local (msys ou Git). Com o Python oficial do python.org isso normalmente não é necessário.
+The launcher sets `SSL_CERT_FILE` when it finds a local bundle (msys or Git). With the official python.org build this is usually unnecessary.
 
-## Uso
+## Usage
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `workbot inspect-mail arquivo.eml` | Mostra exatamente o que o parser extrai; `--json` para diff |
-| `workbot replay arquivo.eml` | Roda o pipeline inteiro sobre um e-mail, sem IMAP |
-| `workbot run` | Um ciclo de leitura |
-| `workbot daemon` | Loop contínuo + comandos do Telegram |
-| `workbot backfill` | Marca tudo como visto (use uma vez) |
-| `workbot add <url> --text "..."` | Pontua uma vaga colada manualmente |
-| `workbot status` / `stats` | Estado, contadores e feedback |
-| `workbot llm-models` | Lista modelos com preço zero no provedor |
-| `workbot fake-run` | Pipeline offline sobre a fixture, para CI/demo |
+| `workbot inspect-mail file.eml` | Shows exactly what the parser extracts; `--json` for diffing |
+| `workbot replay file.eml` | Runs the whole pipeline over one e-mail, no IMAP |
+| `workbot run` | One read cycle |
+| `workbot daemon` | Continuous loop + Telegram commands |
+| `workbot backfill` | Marks everything as seen (run once) |
+| `workbot add <url> --text "..."` | Scores a job you paste manually |
+| `workbot status` / `stats` | State, counters and feedback |
+| `workbot llm-models` | Lists zero-priced models on the provider |
+| `workbot fake-run` | Offline pipeline over the fixture, for CI/demo |
 
-No Windows, prefixe com `.\scripts\workbot.cmd` (ex.: `.\scripts\workbot.cmd status`). O `workbot` puro funciona quando o Python certo está no PATH e as variáveis já estão no processo.
+On Windows, prefix with `.\scripts\workbot.cmd` (for example `.\scripts\workbot.cmd status`). Plain `workbot` works when the right Python is on PATH and the variables are already in the process.
 
-No Telegram, depois que o daemon estiver rodando: `/job <link> <descrição>`, `/status`, `/stats`, `/last`, `/help`.
+Inside Telegram, once the daemon is running: `/job <link> <description>`, `/status`, `/stats`, `/last`, `/help`.
 
-## Perfil de requisitos
+## Requirements profile
 
-`profile.toml` é o coração do filtro:
+`profile.toml` is the heart of the filter:
 
 ```toml
 [identity]
-headline = "Back-end (Java/Spring, Python/Django). Início de carreira."
-summary = "Estudante de CS, primeira oportunidade. Projetos com Spring Boot, Django e C."
+headline = "Back-end (Java/Spring, Python/Django). Early career."
+summary = "CS student, first professional opportunity. Projects with Spring Boot, Django and C."
 
 [rates]
-hourly_min_usd = 20     # compara com o teto da faixa: $10-$25/h passa
-fixed_min_usd = 100     # trabalho curto e simples acima disso é bem-vindo
+hourly_min_usd = 20     # compares with the top of the range: $10-$25/h passes
+fixed_min_usd = 100     # short, simple work above this is welcome
 
 [skills]
 core = ["Java", "Spring", "Python", "Django", "React", "TypeScript"]
@@ -124,59 +126,59 @@ strong = ["Spring Boot", "PostgreSQL", "Docker", "GitHub Actions", "AWS"]
 avoid = ["WordPress", "PHP"]
 
 [dealbreakers]
-phrases = ["unpaid test", "teste gratis", "agencia apenas"]
+phrases = ["unpaid test", "free test", "agency only"]
 ```
 
-Como ler:
+How to read it:
 
-- `core` é um gate "OU": basta uma aparecer na vaga para ela passar. Só entram tecnologias concretas; termo genérico como "API" ou "Web Development" deixaria passar tudo.
-- `strong` é contexto para o LLM, sem cortar vaga.
-- `summary` diz ao modelo o seu nível. Ele penaliza vaga muito acima (5+ anos, liderança) e valoriza vaga coerente com início de carreira.
-- `avoid` corta stack que você não quer manter.
+- `core` is an "OR" gate: one match is enough for a job to pass. Only concrete technologies belong here; a generic term such as "API" or "Web Development" would let everything through.
+- `strong` is context for the LLM, without cutting jobs.
+- `summary` tells the model your level. It penalizes jobs far above it (5+ years, leadership) and values jobs that fit an early-career developer.
+- `avoid` cuts stacks you do not want to keep.
 
-O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige fronteira de palavra (`react` não casa com `reactive`).
+Matching normalizes accents and separators (`Node.js` = `node js`) and requires word boundaries (`react` does not match `reactive`).
 
-## Testes e CI
+## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 77 testes, 100% offline
-python -m workbot fake-run                       # demo determinística do pipeline
-python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
+python -m unittest discover -s tests -t . -v     # 77 tests, 100% offline
+python -m workbot fake-run                       # deterministic pipeline demo
+python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```
 
-O CI (GitHub Actions) roda em Ubuntu e Windows: compile, suíte offline, `config-check`, `fake-run` e a checagem de higiene. Nenhum segredo, nenhuma chamada de rede nos testes.
+CI (GitHub Actions) runs on Ubuntu and Windows: compile, offline suite, `config-check`, `fake-run` and the hygiene check. No secrets, no network calls in tests.
 
-## Estrutura
+## Project layout
 
 ```
-workbot/            núcleo (config, store, pipeline, dispatch, cli)
+workbot/            core (config, store, pipeline, dispatch, cli)
   sources/          imap_alert, manual (Telegram)
   parse/            htmltext, extract, upwork_email
   analyze/          rules, llm, prompt
   notify/           telegram, console
-tests/              fixtures e testes offline
+tests/              fixtures and offline tests
 scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, check_repo_hygiene
 docs/architecture.md
 ```
 
-Mais detalhes de fluxo, contrato de dados e modos de falha em [docs/architecture.md](docs/architecture.md).
+More detail on flows, data contract and failure modes in [docs/architecture.md](docs/architecture.md).
 
-## Limites e responsabilidade
+## Limits and responsibility
 
-- O WorkBot só lê e-mails. Ele não faz login, não abre página do Upwork e não automatiza sua conta.
-- Usar o canal oficial de alertas (Freelancer Plus) é o caminho suportado. Ferramentas de terceiros que varrem o Upwork estão na zona cinzenta da política da plataforma — este projeto não faz isso.
-- O score é um apoio à decisão, não uma garantia. A decisão de gastar Connects continua sua.
-- Segredos vivem em variáveis de ambiente; `config.toml` e `profile.toml` não são versionados.
+- WorkBot only reads e-mails. It does not log in, open Upwork pages or automate your account.
+- Using the official alert channel (Freelancer Plus) is the supported path. Third-party tools that scan Upwork sit in a gray area of the platform policy; this project does not do that.
+- The score supports a decision, it does not guarantee one. Spending Connects remains your call.
+- Secrets live in environment variables; `config.toml` and `profile.toml` are not versioned.
 
 ## Roadmap
 
-- [ ] Capturar e mapear o layout real do e-mail de alerta (fixtures reais)
-- [ ] Lockfile e comando `stop`, para reiniciar sem duplicar daemon
-- [ ] Adapter WhatsApp Cloud API (o Telegram é o canal inicial)
-- [ ] Resumo diário opcional e relatório semanal de precisão
-- [ ] Fonte via webhook/RSS para qualquer provedor de feed
-- [ ] Página de portfólio com o histórico anonimizado
+- [ ] Capture and map the real alert e-mail layout (real fixtures)
+- [ ] Lockfile and `stop` command, to restart without duplicating the daemon
+- [ ] WhatsApp Cloud API adapter (Telegram is the first channel)
+- [ ] Optional daily digest and weekly precision report
+- [ ] Webhook/RSS source for any feed provider
+- [ ] Portfolio page with anonymized history
 
-## Licença
+## License
 
 MIT.

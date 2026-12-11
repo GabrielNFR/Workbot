@@ -1,79 +1,79 @@
-# Arquitetura
+# Architecture
 
-## Visão
+## Overview
 
 ```
-┌──────────────┐   IMAP    ┌─────────────────────────────────────────────┐
-│ provedor de  │ ────────▶ │ workbot daemon (Python, stdlib)             │
-│ e-mail       │           │                                             │
-└──────────────┘           │  sources/imap_alert  →  parse/upwork_email  │
-                           │        │                     │              │
-                           │        ▼                     ▼              │
-                           │     SQLite  ◀───────  analyze/rules         │
-                           │        │                     │              │
-                           │        │                     ▼              │
-                           │        │              analyze/llm (chain)   │
-                           │        ▼                     │              │
-                           │     dispatch  ◀──────────────┘              │
-                           │        │                                    │
-                           └────────┼────────────────────────────────────┘
-                                    ▼
-                              notify/telegram
+┌───────────────┐   IMAP    ┌──────────────────────────────────────────────┐
+│ mail provider │ ────────▶ │ workbot daemon (Python, stdlib)              │
+└───────────────┘           │                                              │
+                            │  sources/imap_alert  →  parse/upwork_email   │
+                            │        │                     │               │
+                            │        ▼                     ▼               │
+                            │     SQLite  ◀───────  analyze/rules          │
+                            │        │                     │               │
+                            │        │                     ▼               │
+                            │        │              analyze/llm (chain)    │
+                            │        ▼                     │               │
+                            │     dispatch  ◀──────────────┘               │
+                            │        │                                     │
+                            └────────┼─────────────────────────────────────┘
+                                     ▼
+                               notify/telegram
 ```
 
-O daemon nunca inicia conexão com o Upwork. Só IMAP, LLM e Telegram.
+The daemon never opens a connection to Upwork. Only IMAP, LLM and Telegram.
 
-## Contrato de dados
+## Data contract
 
-`Job` é o único formato que atravessa o pipeline:
+`Job` is the only format that crosses the pipeline:
 
-| Campo | Origem | Uso |
+| Field | Source | Use |
 |---|---|---|
-| `url` / `canonical_url` | link do e-mail | identidade e dedupe |
-| `ext_id` | id extraído do link | debug |
-| `title`, `description` | bloco de texto do card | regras + LLM |
-| `job_type`, `budget_min_usd`, `budget_max_usd`, `budget_raw` | parser | piso de preço |
-| `client.payment_verified`, `client.rating`, `client.total_spent_usd` | parser | gate de qualidade |
-| `proposals_raw` | parser | teto de propostas |
-| `posted_at`, `posted_source` | parser | idade / resumo |
-| `parse_version` | parser | `reparse` sem baixar de novo |
+| `url` / `canonical_url` | e-mail link | identity and dedupe |
+| `ext_id` | id extracted from the link | debugging |
+| `title`, `description` | card text block | rules + LLM |
+| `job_type`, `budget_min_usd`, `budget_max_usd`, `budget_raw` | parser | price floor |
+| `client.payment_verified`, `client.rating`, `client.total_spent_usd` | parser | quality gate |
+| `proposals_raw` | parser | proposal cap |
+| `posted_at`, `posted_source` | parser | age / digest |
+| `parse_version` | parser | `reparse` without downloading again |
 
-`RulesVerdict` (`pass`/`reject` + motivos) e `Score` (0-100, verdict, fits, gaps, risks, angle) são persistidos por vaga. O `Score` fica `null` quando o LLM está desligado: nesse caso o alerta sai marcado como "análise simplificada" — o sistema não inventa número.
+`RulesVerdict` (`pass`/`reject` plus reasons) and `Score` (0-100, verdict, fits, gaps, risks, angle) are persisted per job. `Score` is `null` when the LLM is off: the alert then goes out marked as "simplified analysis" instead of inventing a number.
 
-## Fluxos
+## Flows
 
-### F1 — ciclo normal
+### F1 - normal cycle
 
-1. `fetch()` busca UIDs novos (`UID n:*`), baixa RFC822 e grava o MIME comprimido; dedupe por `Message-ID`.
-2. Parser gera `Job[]`; dedupe por id do job.
-3. Cada vaga nova passa pelo gate: budget, dealbreakers, skill core, cliente, propostas.
-4. Sobras vão em lotes de 8 para o LLM. A cadeia tenta o modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O prompt carrega headline, resumo do freelancer (nível e provas), pisos, skills core/fortes/evitar e dealbreakers.
-5. Dispatch: alerta, segura para resumo, ou descarta. Feedback vai para o SQLite.
+1. `fetch()` looks for new UIDs (`UID n:*`), downloads RFC822 and stores the compressed MIME; dedupe by `Message-ID`.
+2. The parser produces `Job[]`; dedupe by job id.
+3. Every new job goes through the gate: budget, dealbreakers, core skill, client, proposals.
+4. Survivors go to the LLM in batches of 8. The chain tries the pinned free model, then the `openrouter/free` router, and only then the paid provider. The prompt carries headline, freelancer summary (level and proof), floors, core/strong/avoid skills and dealbreakers.
+5. Dispatch: alert, hold for a digest, or drop. Feedback goes to SQLite.
 
-### F2 — manual
+### F2 - manual
 
-`/job` (Telegram) ou `workbot add` criam `Job` com `source=manual` e entram no mesmo gate/score.
+`/job` (Telegram) or `workbot add` create a `Job` with `source=manual` and send it through the same gate and score.
 
-### F3 — retorno após máquina desligada
+### F3 - back after the machine was off
 
-IMAP é stateful: e-mails não expiram. Na volta, tudo é processado; vagas com mais de `max_job_age_hours` não viram alerta individual, apenas linha do resumo.
+IMAP is stateful: e-mails do not expire. On the next start everything is processed; jobs older than `max_job_age_hours` do not become an individual alert, only a digest line.
 
-### F4 — primeira execução
+### F4 - first run
 
-`backfill` marca tudo como visto, sem notificar. Só o próximo e-mail gera alerta — evita a explosão de mensagens no primeiro run.
+`backfill` marks everything as seen without notifying. Only the next e-mail produces an alert, which avoids a burst of messages on the first run.
 
-### F5 — falhas
+### F5 - failures
 
-| Falha | Comportamento |
+| Failure | Behavior |
 |---|---|
-| Layout do e-mail mudou | parser devolve `notes`; log + aviso; `reparse` após correção |
-| IMAP fora / senha revogada | ciclo falha, heartbeat avisa após 3 h |
-| LLM 429/timeout/JSON inválido | tenta o próximo provedor; 3 falhas → modo só-regras |
-| Telegram 429 | erro registrado; próximo ciclo tenta de novo |
-| Banco travado | WAL + writer único |
-| Duas instâncias | dedupe por `Message-ID` evita alerta duplicado; lockfile de processo está no roadmap |
+| E-mail layout changed | parser returns `notes`; log plus a warning; `reparse` after the fix |
+| IMAP down / revoked password | cycle fails; heartbeat warns after 3 h |
+| LLM 429/timeout/invalid JSON | next provider is tried; 3 failures switch to rules-only |
+| Telegram 429 | error recorded; next cycle tries again |
+| Database locked | WAL plus a single writer |
+| Two instances | `Message-ID` dedupe prevents duplicate alerts; a process lockfile is on the roadmap |
 
-## Estados de uma vaga
+## Job states
 
 ```
 new → rejected
@@ -82,26 +82,26 @@ new → rejected
     → seen (bootstrap)
 ```
 
-## Decisões
+## Decisions
 
-- **Sem dependências.** O valor do projeto é o julgamento, não a plumbing. Stdlib reduz superfície de ataque e facilita rodar em qualquer máquina.
-- **Parser tolerante.** O layout do alerta não é nosso contrato; o único invariante é o link da vaga. Texto cru fica guardado com versão para reprocessar.
-- **Cadeia de LLM por falha, não por qualidade.** Escalar por "achei o score baixo" tornaria o custo imprevisível e os scores incomparáveis.
-- **Sem silêncio noturno.** O usuário controla o silêncio no próprio Telegram; o sistema só limita volume.
-- **Resumo em vez de enxurrada.** Mais de 3 alertas em 10 min, ou 6 na hora, viram uma mensagem.
-- **Nada de segredo em arquivo.** Chaves só em variáveis de ambiente; CI falha se aparecer padrão de segredo versionado.
+- **No dependencies.** The project's value is the judgment, not the plumbing. Stdlib shrinks the attack surface and makes it trivial to run anywhere.
+- **Tolerant parser.** The alert layout is not our contract; the only invariant is the job link. Raw text is stored with a version so it can be reprocessed.
+- **LLM chain on failure, not on quality.** Escalating because "the score looked low" would make cost unpredictable and scores incomparable.
+- **No quiet hours.** The user controls silence in Telegram itself; the system only caps volume.
+- **Digest instead of a flood.** More than 3 alerts in 10 minutes, or 6 in an hour, become one message.
+- **No secrets in files.** Keys live in environment variables only; CI fails if a secret pattern is committed.
 
-## Runtime no Windows
+## Windows runtime
 
-- `scripts/workbot.cmd` chama `workbot.ps1`, que hidrata `WORKBOT_IMAP_PASSWORD`, `WORKBOT_TELEGRAM_TOKEN`, `OPENROUTER_API_KEY` e `DEEPSEEK_API_KEY` a partir do registro do usuário e define `SSL_CERT_FILE` quando encontra um bundle local (msys/Git). Isso evita depender de "abrir um terminal novo" depois de `setx`.
-- Início automático: `install-autostart.ps1` grava um `.vbs` na pasta Startup do usuário. Sem admin, sem Task Scheduler. `uninstall-autostart.ps1` remove.
-- Alternativa com reinício em caso de falha: `install-task.ps1`, quando o Task Scheduler permite criar a tarefa.
-- Logs em `.workbot/workbot.log`, rotativo, com o mesmo formato do console.
-- O daemon não tem lockfile: rodar `daemon` duas vezes duplica o polling. A dedupe por `Message-ID` impede alerta duplicado, mas lockfile e comando `stop` estão no roadmap.
+- `scripts/workbot.cmd` calls `workbot.ps1`, which hydrates `WORKBOT_IMAP_PASSWORD`, `WORKBOT_TELEGRAM_TOKEN`, `OPENROUTER_API_KEY` and `DEEPSEEK_API_KEY` from the user registry and sets `SSL_CERT_FILE` when it finds a local bundle (msys/Git). This removes the "open a new terminal after setx" trap.
+- Autostart: `install-autostart.ps1` writes a `.vbs` into the user's Startup folder. No admin, no Task Scheduler. `uninstall-autostart.ps1` removes it.
+- Alternative with restart on failure: `install-task.ps1`, when Task Scheduler allows creating the task.
+- Logs in `.workbot/workbot.log`, rotating, same format as the console.
+- The daemon has no lockfile: running `daemon` twice duplicates polling. `Message-ID` dedupe prevents duplicate alerts, but lockfile and `stop` are on the roadmap.
 
 ## CI/CD
 
-- CI: matriz Ubuntu/Windows, Python 3.13, compile + testes offline + `config-check` + `fake-run` + higiene.
-- Release: tag `vX.Y.Z` gera zip via `git archive`.
-- Deploy manual: backup do SQLite → checkout da tag → `selftest` (config, banco, IMAP, Telegram, LLM) → restart da tarefa agendada, ou aviso para reiniciar o autostart manualmente → `status`; rollback automático para a tag anterior se algo falhar.
-- Migrations são aditivas: código antigo consegue ler o banco novo, então rollback não corrompe dados.
+- CI: Ubuntu/Windows matrix, Python 3.13, compile plus offline tests plus `config-check` plus `fake-run` plus hygiene.
+- Release: tag `vX.Y.Z` produces a zip through `git archive`.
+- Manual deploy: SQLite backup, tag checkout, `selftest` (config, database, IMAP, Telegram, LLM), restart the scheduled task or warn to restart the autostart manually, then `status`; automatic rollback to the previous tag if anything fails.
+- Migrations are additive: older code can read the newer database, so a rollback does not corrupt data.

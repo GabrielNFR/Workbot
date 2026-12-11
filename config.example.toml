@@ -11,7 +11,7 @@ log_level = "INFO"
 [imap]
 host = "imap.gmail.com"
 port = 993
-user = "seu-email@gmail.com"
+user = "your-email@gmail.com"
 # Create an app password for the mailbox and export it under this name:
 #   setx WORKBOT_IMAP_PASSWORD "xxxx xxxx xxxx xxxx"
 password_env = "WORKBOT_IMAP_PASSWORD"

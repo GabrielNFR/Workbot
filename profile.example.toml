@@ -19,8 +19,8 @@ avoid = ["WordPress", "Shopify", "PHP"]
 [dealbreakers]
 phrases = [
   "unpaid test",
-  "teste gratis",
-  "trabalho gratuito",
-  "agencia apenas",
-  "precisa estar online 9-5",
+  "free test",
+  "free work",
+  "agency only",
+  "must be online 9-5",
 ]
