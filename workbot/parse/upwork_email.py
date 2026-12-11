@@ -89,7 +89,7 @@ def parse_email(raw: bytes, *, now: datetime | None = None) -> ParsedEmail:
 
     notes: list[str] = []
     if not segments:
-        notes.append("nenhum link de vaga encontrado no corpo do e-mail")
+        notes.append("no job link found in the e-mail body")
 
     jobs: list[Job] = []
     by_url: dict[str, Job] = {}

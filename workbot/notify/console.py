@@ -2,16 +2,26 @@
 
 from __future__ import annotations
 
-from typing import TextIO
 import sys
+from typing import TextIO
 
+from ..i18n import t
 from .base import Alert
 
 
 class ConsoleNotifier:
-    def __init__(self, stream: TextIO | None = None, prefix: str = "") -> None:
+    def __init__(
+        self,
+        stream: TextIO | None = None,
+        prefix: str = "",
+        language: str = "en",
+    ) -> None:
         self._stream = stream or sys.stdout
         self._prefix = prefix
+        self.language = language
+
+    def _t(self, key: str, **kwargs: object) -> str:
+        return t(key, language=self.language, **kwargs)
 
     def _emit(self, text: str) -> None:
         print(f"{self._prefix}{text}".rstrip(), file=self._stream)
@@ -19,7 +29,8 @@ class ConsoleNotifier:
 
     def send_alert(self, alert: Alert) -> None:
         score = alert.score.score if alert.score and alert.score.score is not None else "—"
-        self._emit(f"[alert {score}] {alert.job.title} -> {alert.job.canonical_url}")
+        label = self._t("console.alert")
+        self._emit(f"[{label} {score}] {alert.job.title} -> {alert.job.canonical_url}")
         if alert.score:
             for item in alert.score.fits[:2]:
                 self._emit(f"   + {item}")
@@ -27,7 +38,8 @@ class ConsoleNotifier:
                 self._emit(f"   ! {item}")
 
     def send_digest(self, alerts: list[Alert]) -> None:
-        self._emit(f"[digest] {len(alerts)} vaga(s)")
+        label = self._t("console.digest")
+        self._emit(f"[{label}] {len(alerts)}")
         for alert in alerts:
             score = alert.score.score if alert.score and alert.score.score is not None else "—"
             self._emit(f"   {score} {alert.job.title} -> {alert.job.canonical_url}")

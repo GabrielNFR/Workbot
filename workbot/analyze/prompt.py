@@ -8,33 +8,35 @@ from __future__ import annotations
 
 import json
 
+from ..i18n import language_name, t
 from ..models import Job
 from ..profile import Profile
 
 PROMPT_VERSION = 1
 
-SYSTEM_PROMPT = """Voce e um filtro de oportunidades freelance do Upwork.
+SYSTEM_PROMPT = """You are a filter for Upwork freelance opportunities.
 
-Recebe um perfil (skills, pisos de preco, dealbreakers) e uma lista de vagas.
-Para cada vaga, julgue se vale a pena o freelancer gastar Connects agora.
+You receive a profile (skills, price floors, dealbreakers) and a list of jobs.
+For each job, decide whether the freelancer should spend Connects on it now.
 
-Regras:
-- Compare requisitos da vaga com as skills do perfil. Nao invente experiencia.
-- Respeite os pisos de preco; se o budget for desconhecido, julgue pelo escopo.
-- Job fixo curto, simples e com valor no piso pode valer a pena: nao penalize
-  apenas por ser pequeno.
-- Penalize escopo vago, prazo irreal, excesso de skills por preco baixo, pedido
-  de trabalho gratuito, e sinais de cliente ruim.
-- Leve em conta o nivel declarado no resumo do perfil: vaga muito acima do
-  nivel (5+ anos, lideranca, arquitetura) perde pontos; vaga coerente com
-  inicio de carreira ganha.
-- Score 0-100: 85+ excelente, 70-84 bom, 55-69 duvidoso, <55 descartar.
-- verdict: "apply" (>=70), "maybe" (55-69), "skip" (<55).
-- Escreva em portugues do Brasil, frases curtas.
+Rules:
+- Compare the job requirements with the profile skills. Do not invent experience.
+- Respect the price floors; if the budget is unknown, judge by scope.
+- A short, simple fixed-price job at the floor can be worth it: do not penalize
+  it just for being small.
+- Penalize vague scope, unrealistic deadlines, too many skills for the price,
+  requests for free work, and bad client signals.
+- Consider the level declared in the freelancer summary: jobs far above it
+  (5+ years, leadership, architecture) lose points; jobs that fit an early
+  career gain.
+- Score 0-100: 85+ excellent, 70-84 good, 55-69 doubtful, below 55 discard.
+- verdict: "apply" (70 or more), "maybe" (55-69), "skip" (below 55).
+- Keep sentences short.
+$LANGUAGE
 
-Responda SOMENTE com JSON valido, sem markdown, no formato:
-{"results":[{"url":"<url canonica da vaga>","score":0,"verdict":"apply|maybe|skip",
-"fits":["..."],"gaps":["..."],"risks":["..."],"angle":"uma frase"}]}
+Answer with valid JSON only, no markdown, in this format:
+{"results":[{"url":"<canonical job url>","score":0,"verdict":"apply|maybe|skip",
+"fits":["..."],"gaps":["..."],"risks":["..."],"angle":"one sentence"}]}
 """
 
 
@@ -61,8 +63,14 @@ def build_user_payload(profile: Profile, jobs: list[Job]) -> str:
     return json.dumps(payload, ensure_ascii=False)
 
 
-def build_messages(profile: Profile, jobs: list[Job]) -> list[dict[str, str]]:
+def build_messages(
+    profile: Profile, jobs: list[Job], language: str = "en"
+) -> list[dict[str, str]]:
+    instruction = t(
+        "prompt.output_language", language=language, language_name=language_name(language)
+    )
+    system = SYSTEM_PROMPT.replace("$LANGUAGE", instruction)
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system},
         {"role": "user", "content": build_user_payload(profile, jobs)},
     ]

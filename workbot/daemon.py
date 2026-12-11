@@ -8,6 +8,7 @@ from datetime import timedelta
 from typing import Any, Callable
 
 from .config import AppSettings
+from .i18n import t
 from .models import from_iso, to_iso, utcnow
 from .pipeline import Pipeline
 
@@ -30,10 +31,10 @@ def _maybe_warn(pipeline: Pipeline, settings: AppSettings) -> None:
     store.kv_set(HEALTH_KEY, to_iso(now) or "")
     try:
         pipeline.dispatcher.notifier.send_text(
-            f"WorkBot sem acesso ao e-mail desde {last_poll:%d/%m %H:%M} UTC"
+            t("daemon.no_access", language=settings.language, when=f"{last_poll:%d/%m %H:%M}")
         )
     except Exception:  # pragma: no cover - best effort
-        LOGGER.exception("nao consegui emitir o aviso de saude")
+        LOGGER.exception("could not emit the health warning")
 
 
 def run_forever(
@@ -52,7 +53,7 @@ def run_forever(
                 report = pipeline.run_once(source)
                 LOGGER.info("ciclo: %s", report.as_dict())
             except Exception as exc:
-                LOGGER.error("ciclo falhou: %s", exc)
+                LOGGER.error("cycle failed: %s", exc)
                 _maybe_warn(pipeline, settings)
 
             if commands is not None:
@@ -61,11 +62,11 @@ def run_forever(
                         manual_report = pipeline.process([job])
                         LOGGER.info("manual: %s", manual_report.as_dict())
                 except Exception as exc:
-                    LOGGER.error("comandos do Telegram falharam: %s", exc)
+                    LOGGER.error("Telegram commands failed: %s", exc)
 
             cycles += 1
             if max_cycles is not None and cycles >= max_cycles:
                 return
             sleep(settings.poll_seconds)
     except KeyboardInterrupt:
-        LOGGER.info("encerrando por KeyboardInterrupt")
+        LOGGER.info("stopping on KeyboardInterrupt")

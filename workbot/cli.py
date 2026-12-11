@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from .config import (
     resolve_secret,
 )
 from .daemon import run_forever
+from .i18n import set_language, t
 from .logging_setup import setup_logging
 from .notify import build_notifier
 from .notify.console import ConsoleNotifier
@@ -41,6 +43,7 @@ def _common_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--config", default=argparse.SUPPRESS)
     parser.add_argument("--profile", default=argparse.SUPPRESS)
+    parser.add_argument("--lang", default=argparse.SUPPRESS)
     return parser
 
 
@@ -48,57 +51,70 @@ def build_parser() -> argparse.ArgumentParser:
     common = _common_parser()
     parser = argparse.ArgumentParser(
         prog="workbot",
-        description="Alertas de vagas do Upwork filtrados por IA.",
+        description="Upwork job alerts filtered by AI.",
     )
-    parser.add_argument("--config", default=None, help="caminho do config.toml")
-    parser.add_argument("--profile", default=DEFAULT_PROFILE, help="caminho do profile.toml")
+    parser.add_argument("--config", default=None, help="path to config.toml")
+    parser.add_argument("--profile", default=DEFAULT_PROFILE, help="path to profile.toml")
+    parser.add_argument("--lang", default=None, help="en or pt-BR (overrides config)")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    subparsers.add_parser("version", help="mostra a versao")
+    subparsers.add_parser("version", help="show version")
 
     config_check = subparsers.add_parser(
-        "config-check", parents=[common], help="valida config e perfil"
+        "config-check", parents=[common], help="validate config and profile"
     )
-    config_check.add_argument("--imap", action="store_true", help="exige config de IMAP")
+    config_check.add_argument("--imap", action="store_true", help="require IMAP settings")
 
     inspect = subparsers.add_parser(
-        "inspect-mail", parents=[common], help="mostra o que o parser extrai de um .eml"
+        "inspect-mail", parents=[common], help="show what the parser extracts from a .eml"
     )
-    inspect.add_argument("email", help="arquivo .eml ou '-' para stdin")
+    inspect.add_argument("email", help="path to a .eml file or '-' for stdin")
     inspect.add_argument("--json", action="store_true", dest="as_json")
 
     replay = subparsers.add_parser(
-        "replay", parents=[common], help="processa um .eml sem tocar no IMAP"
+        "replay", parents=[common], help="run the pipeline over a .eml without IMAP"
     )
     replay.add_argument("email")
     replay.add_argument("--bootstrap", action="store_true")
     replay.add_argument("--no-llm", action="store_true")
 
-    run = subparsers.add_parser("run", parents=[common], help="um ciclo de leitura do IMAP")
-    run.add_argument("--bootstrap", action="store_true", help="marca tudo como visto")
+    run = subparsers.add_parser("run", parents=[common], help="one IMAP read cycle")
+    run.add_argument("--bootstrap", action="store_true", help="mark everything as seen")
     run.add_argument("--no-llm", action="store_true")
 
-    subparsers.add_parser("backfill", parents=[common], help="alias de run --bootstrap")
+    subparsers.add_parser("backfill", parents=[common], help="alias for run --bootstrap")
 
-    daemon = subparsers.add_parser("daemon", parents=[common], help="loop continuo")
+    daemon = subparsers.add_parser("daemon", parents=[common], help="continuous loop")
     daemon.add_argument("--no-llm", action="store_true")
 
-    add = subparsers.add_parser("add", parents=[common], help="pontua uma vaga manual")
+    add = subparsers.add_parser("add", parents=[common], help="score a job you paste manually")
     add.add_argument("url")
-    add.add_argument("--text", default="", help="descricao da vaga")
+    add.add_argument("--text", default="", help="job description")
     add.add_argument("--title", default=None)
 
-    subparsers.add_parser("status", parents=[common], help="estado do robo")
-    subparsers.add_parser("stats", parents=[common], help="numeros do banco")
-    subparsers.add_parser("selftest", parents=[common], help="checa config, banco, IMAP, Telegram e LLM")
-    subparsers.add_parser("llm-models", parents=[common], help="lista modelos gratis do provedor")
-    subparsers.add_parser("fake-run", help="pipeline offline sobre a fixture")
+    subparsers.add_parser("status", parents=[common], help="bot state")
+    subparsers.add_parser("stats", parents=[common], help="database counters")
+    subparsers.add_parser(
+        "selftest", parents=[common], help="check config, database, IMAP, Telegram and LLM"
+    )
+    subparsers.add_parser(
+        "llm-models", parents=[common], help="list zero-priced models on the provider"
+    )
+    subparsers.add_parser("fake-run", help="offline pipeline over the fixture")
 
     return parser
 
 
+def _explicit_language(args: argparse.Namespace) -> str | None:
+    return getattr(args, "lang", None) or os.environ.get("WORKBOT_LANG")
+
+
 def _load_app(args: argparse.Namespace, *, require_imap: bool = False) -> AppSettings:
-    return load_config(args.config, require_imap=require_imap)
+    settings = load_config(args.config, require_imap=require_imap)
+    explicit = _explicit_language(args)
+    if explicit:
+        set_language(explicit)
+    return settings
 
 
 def _load_profile(args: argparse.Namespace) -> Profile:
@@ -108,7 +124,9 @@ def _load_profile(args: argparse.Namespace) -> Profile:
 def _off_llm(settings: AppSettings) -> LlmClient:
     from dataclasses import replace
 
-    return LlmClient(replace(settings.llm, strategy="off"))
+    return LlmClient(
+        replace(settings.llm, strategy="off"), language=settings.language
+    )
 
 
 def cmd_inspect(args: argparse.Namespace) -> int:
@@ -129,21 +147,27 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         )
         return 0
 
-    print(f"assunto : {parsed.subject}")
-    print(f"remetente: {parsed.sender}")
-    print(f"recebido: {parsed.received_at}")
-    print(f"vagas   : {len(parsed.jobs)}")
+    print(f"{t('cli.inspect_subject'):<10}: {parsed.subject}")
+    print(f"{t('cli.inspect_sender'):<10}: {parsed.sender}")
+    print(f"{t('cli.inspect_received'):<10}: {parsed.received_at}")
+    print(f"{t('cli.inspect_jobs'):<10}: {len(parsed.jobs)}")
     for note in parsed.notes:
-        print(f"aviso   : {note}")
+        print(f"{t('cli.inspect_warning'):<10}: {note}")
     for index, job in enumerate(parsed.jobs, start=1):
         print(f"\n[{index}] {job.title}")
-        print(f"    url        : {job.canonical_url}")
-        print(f"    tipo       : {job.job_type} | budget: {job.budget_raw}")
-        print(f"    faixa      : {job.budget_min_usd} - {job.budget_max_usd}")
-        print(f"    cliente    : {job.client.to_dict()}")
-        print(f"    propostas  : {job.proposals_raw} | nivel: {job.experience}")
-        print(f"    postada    : {job.posted_at} ({job.posted_source})")
-        print(f"    descricao  : {job.description[:300]}")
+        print(f"    {t('cli.inspect_url'):<9}: {job.canonical_url}")
+        print(
+            f"    {t('cli.inspect_type'):<9}: {job.job_type} | "
+            f"{t('cli.inspect_budget')}: {job.budget_raw}"
+        )
+        print(f"    {t('cli.inspect_range'):<9}: {job.budget_min_usd} - {job.budget_max_usd}")
+        print(f"    {t('cli.inspect_client'):<9}: {job.client.to_dict()}")
+        print(
+            f"    {t('cli.inspect_proposals'):<9}: {job.proposals_raw} | "
+            f"{t('cli.inspect_level')}: {job.experience}"
+        )
+        print(f"    {t('cli.inspect_posted'):<9}: {job.posted_at} ({job.posted_source})")
+        print(f"    {t('cli.inspect_description'):<9}: {job.description[:300]}")
     return 0
 
 
@@ -174,7 +198,7 @@ def cmd_run(args: argparse.Namespace, *, bootstrap: bool = False) -> int:
         source = build_imap_source(settings, store)
         report = pipeline.run_once(source) if not bootstrap else _bootstrap(pipeline, source)
     except SourceError as exc:
-        print(f"erro de fonte: {exc}", file=sys.stderr)
+        print(t("cli.source_error", error=exc), file=sys.stderr)
         return 2
     finally:
         store.close()
@@ -207,10 +231,13 @@ def cmd_daemon(args: argparse.Namespace) -> int:
         client = TelegramNotifier(
             resolve_secret(settings.telegram.token_env) or "",
             settings.telegram.chat_id,
+            language=settings.language,
         )
-        commands = TelegramCommands(client, store, settings)
+        commands = TelegramCommands(
+            client, store, settings, language=settings.language
+        )
 
-    print(f"workbot daemon iniciado (db={settings.db_path})")
+    print(t("cli.daemon_started", db=settings.db_path))
     run_forever(pipeline, source, settings, commands=commands)
     return 0
 
@@ -220,7 +247,7 @@ def cmd_add(args: argparse.Namespace) -> int:
     profile = _load_profile(args)
     job = parse_manual_text(args.text, url=args.url, title=args.title)
     if job is None:
-        print("informe uma URL valida do Upwork", file=sys.stderr)
+        print(t("cli.invalid_url"), file=sys.stderr)
         return 2
     return _process_jobs(settings, profile, [job], bootstrap=False, no_llm=False)
 
@@ -238,7 +265,11 @@ def _process_jobs(
     own_store = store is None
     store = store or Store(settings.db_path)
     use_console = console or settings.notify.dry_run
-    notifier = ConsoleNotifier(prefix="[dry-run] ") if use_console else build_notifier(settings)
+    notifier = (
+        ConsoleNotifier(prefix="[dry-run] ", language=settings.language)
+        if use_console
+        else build_notifier(settings)
+    )
     pipeline = Pipeline(settings, profile, store, notifier, _llm(settings, no_llm))
     try:
         report = pipeline.process(jobs, bootstrap=bootstrap)
@@ -252,7 +283,7 @@ def _process_jobs(
 def _llm(settings: AppSettings, no_llm: bool) -> LlmClient:
     if no_llm:
         return _off_llm(settings)
-    return LlmClient(settings.llm)
+    return LlmClient(settings.llm, language=settings.language)
 
 
 def cmd_status(args: argparse.Namespace) -> int:
@@ -260,14 +291,14 @@ def cmd_status(args: argparse.Namespace) -> int:
     store = Store(settings.db_path)
     try:
         last_poll = store.kv_get("last_poll_at")
-        print(f"db            : {settings.db_path}")
-        print(f"bootstrapped  : {store.kv_get('bootstrapped') or 'nao'}")
-        print(f"ultimo poll   : {last_poll or 'nunca'}")
-        print(f"ultimo UID    : {store.kv_get('imap_last_uid') or '0'}")
-        print(f"falhas LLM    : {store.kv_get('llm_consecutive_failures') or '0'}")
-        print(f"stats         : {store.stats()}")
-        print(f"feedback      : {store.feedback_summary()}")
-        print("\nultimas vagas:")
+        print(f"{t('cli.status_db'):<14}: {settings.db_path}")
+        print(f"{t('cli.status_boot'):<14}: {store.kv_get('bootstrapped') or '-'}")
+        print(f"{t('cli.status_poll'):<14}: {last_poll or t('cli.never')}")
+        print(f"{t('cli.status_uid'):<14}: {store.kv_get('imap_last_uid') or '0'}")
+        print(f"{t('cli.status_fail'):<14}: {store.kv_get('llm_consecutive_failures') or '0'}")
+        print(f"{t('cli.status_stats'):<14}: {store.stats()}")
+        print(f"{t('cli.status_feedback'):<14}: {store.feedback_summary()}")
+        print(f"\n{t('cli.last_jobs')}:")
         for row in store.list_jobs(limit=5):
             print(f"  [{row['status']}] {row['title'][:70]} -> {row['url']}")
     finally:
@@ -294,7 +325,7 @@ def cmd_fake_run() -> int:
             # hold everything once the file is older than max_job_age_hours.
             job.posted_at = None
             job.posted_source = "fixture"
-        print(f"fixture: {len(parsed.jobs)} vaga(s)")
+        print(t("cli.fixture", count=len(parsed.jobs)))
         return _process_jobs(
             settings, profile, parsed.jobs, bootstrap=False, no_llm=True, console=True
         )
@@ -310,9 +341,9 @@ def cmd_selftest(args: argparse.Namespace) -> int:
     try:
         store = Store(settings.db_path)
         store.close()
-        results.append(("banco", "ok", str(settings.db_path)))
+        results.append((t("cli.database"), "ok", str(settings.db_path)))
     except Exception as exc:  # pragma: no cover - environment specific
-        results.append(("banco", "fail", str(exc)))
+        results.append((t("cli.database"), "fail", str(exc)))
 
     if settings.imap and resolve_secret(settings.imap.password_env):
         import imaplib
@@ -327,7 +358,7 @@ def cmd_selftest(args: argparse.Namespace) -> int:
         except Exception as exc:
             results.append(("imap", "fail", str(exc)))
     else:
-        results.append(("imap", "skip", "sem usuario/senha configurados"))
+        results.append(("imap", "skip", t("cli.imap_skip")))
 
     if settings.telegram and resolve_secret(settings.telegram.token_env):
         from .notify.telegram import TelegramNotifier
@@ -336,23 +367,30 @@ def cmd_selftest(args: argparse.Namespace) -> int:
             client = TelegramNotifier(
                 resolve_secret(settings.telegram.token_env) or "",
                 settings.telegram.chat_id,
+                language=settings.language,
             )
             me = client.get_me()
             results.append(("telegram", "ok", str((me or {}).get("result", {}).get("username"))))
         except Exception as exc:
             results.append(("telegram", "fail", str(exc)))
     else:
-        results.append(("telegram", "skip", "sem token configurado"))
+        results.append(("telegram", "skip", t("cli.telegram_skip")))
 
     provider = settings.llm.providers[0] if settings.llm.providers else None
     if provider and resolve_secret(provider.api_key_env):
         try:
             models = list_free_models(provider)
-            results.append(("llm", "ok", f"{provider.name}: {len(models)} modelo(s) gratis"))
+            results.append(
+                (
+                    "llm",
+                    "ok",
+                    t("cli.llm_ok", name=provider.name, count=len(models)),
+                )
+            )
         except Exception as exc:
             results.append(("llm", "fail", str(exc)))
     else:
-        results.append(("llm", "skip", "sem chave configurada (modo so-regras)"))
+        results.append(("llm", "skip", t("cli.llm_skip")))
 
     failed = False
     for name, status, detail in results:
@@ -364,18 +402,18 @@ def cmd_selftest(args: argparse.Namespace) -> int:
 def cmd_llm_models(args: argparse.Namespace) -> int:
     settings = _load_app(args)
     if not settings.llm.providers:
-        print("nenhum provedor configurado", file=sys.stderr)
+        print(t("cli.no_providers"), file=sys.stderr)
         return 2
     provider = settings.llm.providers[0]
     if not resolve_secret(provider.api_key_env):
-        print(f"defina {provider.api_key_env} para consultar modelos", file=sys.stderr)
+        print(t("cli.need_key", env=provider.api_key_env), file=sys.stderr)
         return 2
     try:
         models = list_free_models(provider)
     except Exception as exc:
-        print(f"falha ao listar modelos: {exc}", file=sys.stderr)
+        print(t("cli.models_error", error=exc), file=sys.stderr)
         return 1
-    print("\n".join(models) if models else "nenhum modelo gratuito encontrado")
+    print("\n".join(models) if models else t("cli.no_free"))
     return 0
 
 
@@ -388,6 +426,7 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = build_parser()
     args = parser.parse_args(argv)
+    set_language(_explicit_language(args) or "en")
 
     try:
         if args.command == "version":
@@ -396,8 +435,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "config-check":
             settings = _load_app(args, require_imap=args.imap)
             profile = _load_profile(args)
-            print(f"config ok  : {args.config or 'config.toml'} ({settings.db_path})")
-            print(f"perfil ok  : {args.profile} ({len(profile.core_skills)} skills core)")
+            print(f"{t('cli.config_ok')}  : {args.config or 'config.toml'} ({settings.db_path})")
+            print(
+                f"{t('cli.profile_ok')}  : {args.profile} "
+                f"({t('cli.core_skills', count=len(profile.core_skills))})"
+            )
             return 0
         if args.command == "inspect-mail":
             return cmd_inspect(args)
@@ -432,7 +474,7 @@ def main(argv: list[str] | None = None) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     except SourceError as exc:
-        print(str(exc), file=sys.stderr)
+        print(t("cli.source_error", error=exc), file=sys.stderr)
         return 2
 
     parser.print_help()

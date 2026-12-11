@@ -89,6 +89,17 @@ The script writes `WorkBot.vbs` into `%APPDATA%\...\Startup`, which starts the d
 
 The launcher sets `SSL_CERT_FILE` when it finds a local bundle (msys or Git). With the official python.org build this is usually unnecessary.
 
+## Language
+
+Messages come in English or Brazilian Portuguese, set once in the config:
+
+```toml
+[app]
+language = "en"   # or "pt-BR"
+```
+
+`--lang` and `WORKBOT_LANG` override it for one run. The setting covers Telegram cards, CLI output, manual commands and rule reasons. Logs stay in English. Reasons already stored in SQLite keep the language they were written in.
+
 ## Usage
 
 | Command | What it does |
@@ -141,7 +152,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 77 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 85 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```
@@ -152,6 +163,7 @@ CI (GitHub Actions) runs on Ubuntu and Windows: compile, offline suite, `config-
 
 ```
 workbot/            core (config, store, pipeline, dispatch, cli)
+  i18n.py, locales/ en and pt-BR message catalogs
   sources/          imap_alert, manual (Telegram)
   parse/            htmltext, extract, upwork_email
   analyze/          rules, llm, prompt

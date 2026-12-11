@@ -31,7 +31,7 @@ class ImapAlertSource:
         password = resolve_secret(self.settings.password_env)
         if not password:
             raise SourceError(
-                f"variavel {self.settings.password_env} ausente (senha de app do e-mail)"
+                f"variable {self.settings.password_env} is missing (e-mail app password)"
             )
 
         last_uid = int(self.store.kv_get(LAST_UID_KEY) or 0)
@@ -43,10 +43,10 @@ class ImapAlertSource:
                 connection.login(self.settings.user, password)
                 status, _ = connection.select(self.settings.mailbox, readonly=True)
                 if status != "OK":
-                    raise SourceError(f"nao consegui abrir a pasta {self.settings.mailbox}")
+                    raise SourceError(f"could not open folder {self.settings.mailbox}")
 
                 uids = self._search(connection, last_uid)
-                LOGGER.info("IMAP: %d e-mail(s) novo(s)", len(uids))
+                LOGGER.info("IMAP: %d new e-mail(s)", len(uids))
 
                 for raw_uid in uids:
                     uid = raw_uid.decode("ascii", errors="ignore")
@@ -56,9 +56,9 @@ class ImapAlertSource:
                     jobs.extend(job_batch)
                     highest_uid = max(highest_uid, int(uid))
         except imaplib.IMAP4.error as exc:
-            raise SourceError(f"falha IMAP: {exc}") from exc
+            raise SourceError(f"IMAP failure: {exc}") from exc
         except OSError as exc:
-            raise SourceError(f"falha de rede no IMAP: {exc}") from exc
+            raise SourceError(f"IMAP network failure: {exc}") from exc
 
         if highest_uid > last_uid:
             self.store.kv_set(LAST_UID_KEY, str(highest_uid))
@@ -75,13 +75,13 @@ class ImapAlertSource:
             status, data = connection.uid("SEARCH", None, f'(SINCE "{since}")')
 
         if status != "OK":
-            raise SourceError("busca IMAP falhou")
+            raise SourceError("IMAP search failed")
         return list(data[0].split()) if data and data[0] else []
 
     def _fetch_one(self, connection: imaplib.IMAP4_SSL, uid: str) -> list[Job]:
         status, fetched = connection.uid("FETCH", uid, "(RFC822)")
         if status != "OK" or not fetched:
-            LOGGER.warning("IMAP: fetch vazio para uid %s", uid)
+            LOGGER.warning("IMAP: empty fetch for uid %s", uid)
             return []
 
         raw = next(
@@ -98,7 +98,7 @@ class ImapAlertSource:
         message_id = (message.get("Message-ID") or f"uid:{uid}").strip()
         received_at = message.get("Date")
         if not self.store.save_email(message_id, uid, received_at, raw, PARSE_VERSION):
-            LOGGER.debug("IMAP: e-mail %s ja processado", message_id)
+            LOGGER.debug("IMAP: e-mail %s already processed", message_id)
             return []
 
         parsed = parse_email(raw, now=utcnow())
@@ -106,7 +106,7 @@ class ImapAlertSource:
         if parsed.notes:
             LOGGER.warning("IMAP: %s", "; ".join(parsed.notes))
         LOGGER.info(
-            "IMAP: '%s' de %s -> %d vaga(s)",
+            "IMAP: '%s' from %s -> %d job(s)",
             parsed.subject[:60],
             parsed.sender,
             len(parsed.jobs),

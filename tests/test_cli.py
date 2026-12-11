@@ -39,7 +39,7 @@ class CliTests(unittest.TestCase):
     def test_fake_run_is_offline_and_alerts_once(self) -> None:
         code, output = self.run_cli(["fake-run"])
         self.assertEqual(code, 0, output)
-        self.assertIn("fixture: 2 vaga(s)", output)
+        self.assertIn("fixture: 2 job(s)", output)
         self.assertIn("[alert", output)
 
 

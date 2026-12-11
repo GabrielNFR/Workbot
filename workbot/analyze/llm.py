@@ -72,7 +72,7 @@ def parse_scores(content: str, jobs: list[Any]) -> dict[str, Score]:
     data = json.loads(_strip_fences(content))
     results = data.get("results") if isinstance(data, dict) else data
     if not isinstance(results, list):
-        raise ValueError("resposta sem lista de resultados")
+        raise ValueError("response without a results list")
 
     known = {job.canonical_url: job for job in jobs}
     scores: dict[str, Score] = {}
@@ -88,10 +88,15 @@ def parse_scores(content: str, jobs: list[Any]) -> dict[str, Score]:
 
 class LlmClient:
     def __init__(
-        self, settings: LlmSettings, *, request: Callable[..., Any] = request_json
+        self,
+        settings: LlmSettings,
+        *,
+        request: Callable[..., Any] = request_json,
+        language: str = "en",
     ) -> None:
         self.settings = settings
         self._request = request
+        self.language = language
 
     def providers(self) -> list[ProviderSettings]:
         available = [
@@ -109,11 +114,11 @@ class LlmClient:
         if not jobs:
             return LlmOutcome()
         if self.settings.strategy == "off":
-            return LlmOutcome(error="llm desligado")
+            return LlmOutcome(error="LLM disabled")
 
         providers = self.providers()
         if not providers:
-            return LlmOutcome(error="nenhum provedor com chave configurada")
+            return LlmOutcome(error="no provider with a configured key")
 
         errors: list[str] = []
         for provider in providers:
@@ -121,7 +126,7 @@ class LlmClient:
                 content = self._call(provider, jobs, profile)
                 scores = parse_scores(content, jobs)
                 if not scores:
-                    raise ValueError("nenhum score valido na resposta")
+                    raise ValueError("no valid score in the response")
                 for score in scores.values():
                     score.model = provider.name
                 return LlmOutcome(scores=scores, provider=provider.name)
@@ -134,7 +139,7 @@ class LlmClient:
         api_key = resolve_secret(provider.api_key_env)
         payload: dict[str, Any] = {
             "model": provider.model,
-            "messages": build_messages(profile, jobs),
+            "messages": build_messages(profile, jobs, self.language),
             "temperature": 0.1,
             "response_format": {"type": "json_object"},
         }

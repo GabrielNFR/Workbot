@@ -48,4 +48,4 @@ def request_json(
     try:
         return json.loads(raw.decode("utf-8"))
     except json.JSONDecodeError as exc:
-        raise HttpError(0, f"resposta nao e JSON: {raw[:200]!r}") from exc
+        raise HttpError(0, f"response is not JSON: {raw[:200]!r}") from exc

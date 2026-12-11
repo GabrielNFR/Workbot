@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+
+from .i18n import available, normalize_language, set_language, t
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 STRATEGIES = {"free_then_paid", "free_only", "paid_only", "off"}
@@ -93,6 +96,7 @@ class AppSettings:
     data_dir: Path
     poll_seconds: int = 120
     log_level: str = "INFO"
+    language: str = "en"
     imap: ImapSettings | None = None
     telegram: TelegramSettings | None = None
     llm: LlmSettings = field(default_factory=LlmSettings)
@@ -110,7 +114,7 @@ class AppSettings:
 
 def _errors(errors: list[str]) -> None:
     if errors:
-        raise ConfigError("Configuracao invalida:\n- " + "\n- ".join(errors))
+        raise ConfigError(t("config.invalid") + "\n- " + "\n- ".join(errors))
 
 
 def _load_imap(data: dict[str, Any]) -> ImapSettings | None:
@@ -161,14 +165,20 @@ def _load_llm(data: dict[str, Any]) -> LlmSettings:
 def load_config(path: str | Path | None = None, *, require_imap: bool = False) -> AppSettings:
     config_path = Path(path or os.environ.get("WORKBOT_CONFIG") or "config.toml")
     if not config_path.exists():
-        raise ConfigError(
-            f"Config nao encontrada em {config_path}. Copie config.example.toml para config.toml."
-        )
+        raise ConfigError(t("config.missing", path=config_path))
 
     with config_path.open("rb") as handle:
         raw = tomllib.load(handle)
 
     app = raw.get("app", {}) or {}
+    language = normalize_language(str(app.get("language", "en")))
+    if language is None:
+        set_language("en")
+        raise ConfigError(
+            t("config.language", values=", ".join(available()))
+        )
+    set_language(language)
+
     data_dir_raw = str(app.get("data_dir", "") or "")
     if data_dir_raw:
         data_dir = Path(data_dir_raw).expanduser()
@@ -181,6 +191,7 @@ def load_config(path: str | Path | None = None, *, require_imap: bool = False) -
         data_dir=data_dir,
         poll_seconds=int(app.get("poll_seconds", 120)),
         log_level=str(app.get("log_level", "INFO")).upper(),
+        language=language,
         imap=_load_imap(raw.get("imap", {}) or {}),
         telegram=_load_telegram(raw.get("telegram", {}) or {}),
         llm=_load_llm(raw.get("llm", {}) or {}),
@@ -218,44 +229,44 @@ def validate_config(settings: AppSettings, *, require_imap: bool = False) -> Non
     errors: list[str] = []
 
     if settings.poll_seconds < 30:
-        errors.append("app.poll_seconds deve ser >= 30")
+        errors.append(t("config.poll"))
     if settings.notify.alert_min < 0 or settings.notify.alert_min > 100:
-        errors.append("notify.alert_min deve estar entre 0 e 100")
+        errors.append(t("config.alert_range"))
     if settings.notify.digest_min > settings.notify.alert_min:
-        errors.append("notify.digest_min nao pode ser maior que notify.alert_min")
+        errors.append(t("config.digest_gt"))
     if settings.notify.max_per_hour < 1:
-        errors.append("notify.max_per_hour deve ser >= 1")
+        errors.append(t("config.max_per_hour"))
     if settings.notify.digest_delay_min < 1:
-        errors.append("notify.digest_delay_min deve ser >= 1")
+        errors.append(t("config.digest_delay"))
     if settings.gates.max_job_age_hours < 1:
-        errors.append("gates.max_job_age_hours deve ser >= 1")
+        errors.append(t("config.max_age"))
     if settings.gates.unknown_budget not in UNKNOWN_BUDGET_POLICIES:
         errors.append(
-            f"gates.unknown_budget deve ser um de {sorted(UNKNOWN_BUDGET_POLICIES)}"
+            t("config.unknown_budget", values=sorted(UNKNOWN_BUDGET_POLICIES))
         )
 
     if require_imap:
         if settings.imap is None:
-            errors.append("secao [imap] e obrigatoria para ler alertas por e-mail")
+            errors.append(t("config.imap_required"))
         elif not settings.imap.user:
-            errors.append("imap.user e obrigatorio")
+            errors.append(t("config.imap_user"))
         elif not resolve_secret(settings.imap.password_env):
             errors.append(
-                f"defina a variavel de ambiente {settings.imap.password_env} com a senha de app"
+                t("config.imap_password", env=settings.imap.password_env)
             )
 
     if settings.llm.strategy not in STRATEGIES:
-        errors.append(f"llm.strategy deve ser um de {sorted(STRATEGIES)}")
+        errors.append(t("config.strategy", values=sorted(STRATEGIES)))
     if settings.llm.strategy != "off":
         if not settings.llm.providers:
-            errors.append("llm.providers precisa de ao menos um provedor")
+            errors.append(t("config.providers"))
         for provider in settings.llm.providers:
             if not provider.name or not provider.base_url or not provider.model:
-                errors.append("cada llm.providers precisa de name, base_url e model")
+                errors.append(t("config.provider_fields"))
             if not provider.api_key_env:
-                errors.append(f"llm.providers[{provider.name}] sem api_key_env")
+                errors.append(t("config.provider_key", name=provider.name))
 
     if settings.telegram is not None and settings.telegram.chat_id <= 0:
-        errors.append("telegram.chat_id deve ser o id numerico do seu chat")
+        errors.append(t("config.telegram_chat"))
 
     _errors(errors)

@@ -6,18 +6,11 @@ import logging
 import re
 from typing import Any
 
+from ..i18n import t
 from ..models import Job, utcnow
 
 LOGGER = logging.getLogger(__name__)
 URL_RE = re.compile(r"https?://[^\s<>\"']+")
-HELP_TEXT = (
-    "Comandos:\n"
-    "/job <link> [descricao] - pontua uma vaga\n"
-    "/status - estado do robo\n"
-    "/stats - numeros do banco\n"
-    "/last - ultimas vagas\n"
-    "/help - esta mensagem"
-)
 
 
 def parse_manual_text(text: str, *, url: str | None = None, title: str | None = None) -> Job | None:
@@ -29,7 +22,7 @@ def parse_manual_text(text: str, *, url: str | None = None, title: str | None = 
     description = URL_RE.sub(" ", text).strip()
     lines = [line.strip() for line in description.splitlines() if line.strip()]
     if title is None:
-        title = lines[0] if lines else "(vaga enviada manualmente)"
+        title = lines[0] if lines else t("manual.default_title")
 
     return Job(
         source="manual",
@@ -43,11 +36,15 @@ def parse_manual_text(text: str, *, url: str | None = None, title: str | None = 
 class TelegramCommands:
     """Long-poll Telegram for /job, /status and feedback button presses."""
 
-    def __init__(self, client: Any, store: Any, settings: Any) -> None:
+    def __init__(self, client: Any, store: Any, settings: Any, language: str = "en") -> None:
         self.client = client
         self.store = store
         self.settings = settings
+        self.language = language
         self.offset_key = "telegram_offset"
+
+    def _t(self, key: str, **kwargs: object) -> str:
+        return t(key, language=self.language, **kwargs)
 
     def poll(self) -> list[Job]:
         offset_raw = self.store.kv_get(self.offset_key)
@@ -55,7 +52,7 @@ class TelegramCommands:
         try:
             updates = self.client.get_updates(offset=offset, timeout=5)
         except Exception as exc:  # network hiccups must not kill the daemon
-            LOGGER.warning("telegram: getUpdates falhou: %s", exc)
+            LOGGER.warning("telegram: getUpdates failed: %s", exc)
             return []
 
         jobs: list[Job] = []
@@ -82,7 +79,7 @@ class TelegramCommands:
             return None
 
         if self.settings.telegram and not self.settings.telegram.allowed(chat_id):
-            LOGGER.warning("telegram: chat nao autorizado %s", chat_id)
+            LOGGER.warning("telegram: unauthorized chat %s", chat_id)
             return None
 
         command, _, rest = text.strip().partition(" ")
@@ -98,16 +95,16 @@ class TelegramCommands:
             rows = self.store.list_jobs(limit=5)
             self._reply(
                 "\n".join(f"{row['title'][:70]} -> {row['url']}" for row in rows)
-                or "nenhuma vaga ainda"
+                or self._t("manual.no_jobs")
             )
         elif command in {"/help", "/start"}:
-            self._reply(HELP_TEXT)
+            self._reply(self._t("manual.help"))
         return None
 
     def _handle_job(self, rest: str) -> Job | None:
         job = parse_manual_text(rest)
         if job is None:
-            self._reply("manda assim: /job <link> <descricao da vaga>")
+            self._reply(self._t("manual.job_usage"))
             return None
         return job
 
@@ -118,22 +115,27 @@ class TelegramCommands:
             _, signal, url = data.split(":", 2)
             self.store.add_feedback(url, "up" if signal == "up" else "down")
             try:
-                self.client.answer_callback(callback_id, "anotado")
+                self.client.answer_callback(
+                    callback_id, self._t("manual.feedback_ack")
+                )
             except Exception as exc:  # pragma: no cover - best effort
-                LOGGER.debug("telegram: answerCallback falhou: %s", exc)
+                LOGGER.debug("telegram: answerCallback failed: %s", exc)
 
     def _status_text(self) -> str:
         last_uid = self.store.kv_get("imap_last_uid") or "0"
-        last_poll = self.store.kv_get("last_poll_at") or "nunca"
+        last_poll = self.store.kv_get("last_poll_at") or self._t("cli.never")
         stats = self.store.stats()
-        return (
-            f"ultimo UID: {last_uid}\n"
-            f"ultimo poll: {last_poll}\n"
-            f"vagas: {stats['jobs']} | alertas: {stats['alerts']} | resumos: {stats['digests']}"
+        return self._t(
+            "manual.status",
+            uid=last_uid,
+            poll=last_poll,
+            jobs=stats["jobs"],
+            alerts=stats["alerts"],
+            digests=stats["digests"],
         )
 
     def _reply(self, text: str) -> None:
         try:
             self.client.send_text(text)
         except Exception as exc:  # pragma: no cover - best effort
-            LOGGER.warning("telegram: resposta falhou: %s", exc)
+            LOGGER.warning("telegram: reply failed: %s", exc)

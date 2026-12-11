@@ -64,8 +64,8 @@ class Pipeline:
         self.profile = profile
         self.store = store
         self.dispatcher = Dispatcher(notifier, store, settings)
-        self.gatekeeper = Gatekeeper(profile, settings.gates)
-        self.llm = llm or LlmClient(settings.llm)
+        self.gatekeeper = Gatekeeper(profile, settings.gates, settings.language)
+        self.llm = llm or LlmClient(settings.llm, language=settings.language)
 
     def run_once(self, source: Any) -> RunReport:
         jobs = source.fetch()
@@ -94,7 +94,7 @@ class Pipeline:
                 self.store.set_status(job.canonical_url, "seen")
             self.store.kv_set("bootstrapped", "1")
             self._touch(now)
-            LOGGER.info("bootstrap: %d vaga(s) marcadas como vistas", len(fresh))
+            LOGGER.info("bootstrap: %d job(s) marked as seen", len(fresh))
             return report
 
         pending = []
@@ -104,7 +104,7 @@ class Pipeline:
             if verdict.rejected:
                 self.store.set_status(job.canonical_url, "rejected")
                 report.rejected += 1
-                LOGGER.info("descartada: %s (%s)", job.title[:60], "; ".join(verdict.reasons))
+                LOGGER.info("rejected: %s (%s)", job.title[:60], "; ".join(verdict.reasons))
                 continue
             pending.append((job, verdict))
 
@@ -114,7 +114,7 @@ class Pipeline:
             if outcome.error:
                 report.llm_error = outcome.error
                 self._bump_llm_failures()
-                LOGGER.warning("LLM indisponivel: %s", outcome.error)
+                LOGGER.warning("LLM unavailable: %s", outcome.error)
             else:
                 self.store.kv_set(LLM_FAILURES_KEY, "0")
                 report.llm_provider = outcome.provider

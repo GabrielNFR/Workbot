@@ -5,6 +5,8 @@
 # Relative paths resolve against the project root. Empty means
 # %LOCALAPPDATA%\WorkBot on Windows, ~/.local/share/WorkBot elsewhere.
 data_dir = ".workbot"
+# Message language: "en" or "pt-BR". Override with WORKBOT_LANG or --lang.
+language = "en"
 poll_seconds = 120
 log_level = "INFO"
 

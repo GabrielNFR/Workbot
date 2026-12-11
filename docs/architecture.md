@@ -90,6 +90,7 @@ new → rejected
 - **No quiet hours.** The user controls silence in Telegram itself; the system only caps volume.
 - **Digest instead of a flood.** More than 3 alerts in 10 minutes, or 6 in an hour, become one message.
 - **No secrets in files.** Keys live in environment variables only; CI fails if a secret pattern is committed.
+- **One language switch, no gettext.** `workbot/i18n.py` loads two plain dictionaries (`en`, `pt-BR`) and every component receives the active language explicitly. The CLI sets it from config, `--lang` or `WORKBOT_LANG`. Logs stay English; reasons already stored keep the language they were written in.
 
 ## Windows runtime
 

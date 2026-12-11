@@ -11,6 +11,7 @@ import unicodedata
 from datetime import datetime
 
 from ..config import GatesSettings
+from ..i18n import t
 from ..models import Job, RulesVerdict
 from ..profile import Profile
 
@@ -41,9 +42,13 @@ def proposals_lower_bound(raw: str | None) -> int | None:
 
 
 class Gatekeeper:
-    def __init__(self, profile: Profile, gates: GatesSettings) -> None:
+    def __init__(self, profile: Profile, gates: GatesSettings, language: str = "en") -> None:
         self.profile = profile
         self.gates = gates
+        self.language = language
+
+    def _t(self, key: str, **kwargs: object) -> str:
+        return t(key, language=self.language, **kwargs)
 
     def evaluate(self, job: Job) -> RulesVerdict:
         reasons: list[str] = []
@@ -57,27 +62,33 @@ class Gatekeeper:
         ]
 
         if dealbreakers:
-            reasons.append("dealbreaker: " + "; ".join(dealbreakers))
+            reasons.append(self._t("rules.dealbreaker", list="; ".join(dealbreakers)))
         if not core_hits:
-            reasons.append("nenhuma skill core citada")
+            reasons.append(self._t("rules.no_core"))
         if avoid_hits and not core_hits:
-            reasons.append("somente stack evitada: " + ", ".join(avoid_hits))
+            reasons.append(self._t("rules.only_avoided", list=", ".join(avoid_hits)))
         elif avoid_hits:
-            signals.append("menciona stack evitada: " + ", ".join(avoid_hits))
+            signals.append(self._t("rules.avoided_signal", list=", ".join(avoid_hits)))
         if core_hits:
-            signals.append("skills: " + ", ".join(core_hits))
+            signals.append(self._t("rules.core_signal", list=", ".join(core_hits)))
 
         reasons.extend(self._budget_reasons(job, signals))
 
         if self.gates.require_payment_verified:
             if job.client.payment_verified is False:
-                reasons.append("cliente sem pagamento verificado")
+                reasons.append(self._t("rules.unverified"))
             elif job.client.payment_verified is None:
-                signals.append("pagamento do cliente desconhecido")
+                signals.append(self._t("rules.unknown_payment"))
 
         proposals = proposals_lower_bound(job.proposals_raw)
         if proposals is not None and proposals > self.gates.max_proposals:
-            reasons.append(f"propostas >= {proposals} (teto {self.gates.max_proposals})")
+            reasons.append(
+                self._t(
+                    "rules.proposals_cap",
+                    count=proposals,
+                    cap=self.gates.max_proposals,
+                )
+            )
 
         verdict = "reject" if reasons else "pass"
         return RulesVerdict(verdict=verdict, reasons=reasons, signals=signals)
@@ -93,25 +104,36 @@ class Gatekeeper:
 
         if job.budget_max_usd is None:
             if self.gates.unknown_budget == "reject":
-                return ["budget desconhecido"]
-            signals.append("budget desconhecido")
+                return [self._t("rules.unknown_budget")]
+            signals.append(self._t("rules.unknown_budget"))
             return []
 
         if kind == "hourly" and job.budget_max_usd < self.profile.rates.hourly_min_usd:
             return [
-                f"teto hourly US$ {job.budget_max_usd:.0f} abaixo do piso "
-                f"US$ {self.profile.rates.hourly_min_usd:.0f}/h"
+                self._t(
+                    "rules.hourly_floor",
+                    top=job.budget_max_usd,
+                    floor=self.profile.rates.hourly_min_usd,
+                )
             ]
         if kind == "fixed" and job.budget_max_usd < self.profile.rates.fixed_min_usd:
             return [
-                f"fixo US$ {job.budget_max_usd:.0f} abaixo do piso "
-                f"US$ {self.profile.rates.fixed_min_usd:.0f}"
+                self._t(
+                    "rules.fixed_floor",
+                    value=job.budget_max_usd,
+                    floor=self.profile.rates.fixed_min_usd,
+                )
             ]
         if kind is None:
-            signals.append("tipo de contrato desconhecido")
+            signals.append(self._t("rules.unknown_type"))
         else:
             signals.append(
-                f"budget US$ {job.budget_min_usd or 0:.0f}-{job.budget_max_usd:.0f} ({kind})"
+                self._t(
+                    "rules.budget_signal",
+                    low=job.budget_min_usd or 0,
+                    high=job.budget_max_usd,
+                    kind=kind,
+                )
             )
         return []
 
