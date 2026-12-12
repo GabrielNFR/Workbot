@@ -44,6 +44,21 @@ class ClientTests(unittest.TestCase):
         client = extract_client("Payment unverified · 20 to 30 proposals")
         self.assertFalse(client.payment_verified)
 
+    def test_rating_after_payment_line(self) -> None:
+        client = extract_client("Payment verified • 5.0 • $200 spent • Austria")
+        self.assertEqual(client.rating, 5.0)
+
+    def test_budget_split_across_lines(self) -> None:
+        low, high, kind, raw = extract_budget(
+            "Fixed-price\n•\n$100.00\nWe are looking for an experienced backend developer"
+        )
+        self.assertEqual((low, high, kind), (100.0, 100.0, "fixed"))
+        self.assertEqual(raw, "$100.00")
+
+    def test_rating_with_two_decimals(self) -> None:
+        client = extract_client("Payment verified • 4.74 • $20K spent • United States")
+        self.assertEqual(client.rating, 4.74)
+
     def test_unknown(self) -> None:
         client = extract_client("no signals here")
         self.assertIsNone(client.payment_verified)

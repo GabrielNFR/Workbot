@@ -8,7 +8,9 @@
 - Autostart at login through the Startup folder (`install-autostart.ps1` and `uninstall-autostart.ps1`).
 - Deterministic `fake-run`: the frozen fixture no longer trips the age gate.
 - Bilingual runtime messages (English and Brazilian Portuguese) through a two-catalog `i18n` module, with `app.language`, `--lang` and `WORKBOT_LANG`.
-- 85 offline tests.
+- Real alert layout support: client rating, budgets split across lines, and the e-mail footer trimmed from the description (`parse_version` 2).
+- IMAP search no longer reports a phantom new e-mail every cycle.
+- 90 offline tests.
 
 ## 0.1.0 - in progress
 

@@ -1,0 +1,484 @@
+Delivered-To: freelancer@example.com
+Received: by 2002:a05:7022:439d:b0:1b5:2903:af8c with SMTP id bo29csp1638258dlb;
+        Sat, 12 Dec 2026 04:27:37 -0800 (PST)
+X-Received: by 2002:a05:6a00:1c86:b0:878:34d7:697b with SMTP id d2e1a72fcca58-8e9ea1d83c1mr575707b3a.41.1797078457143;
+        Sat, 12 Dec 2026 04:27:37 -0800 (PST)
+ARC-Seal: i=1; a=rsa-sha256; t=1797078457; cv=none;
+        d=google.com; s=arc-20260327;
+        b=NWc1YkQn8yO6atd+jFKhp89jUiubxf00z8AOJ2MrYpe8oht5sEJ/hsV7UIGOfp9tvq
+         iyJrSFrtbsS9XhuBeSLpERJuYb8dPEZidxTlQ1RIhZA3h4ztTLGqrGP/5W7Hm3QbJEjL
+         K3bTWOb8D5sP2tjOzsflWY68z8JAhpn22d52T8QXBVftV73GRVFr1Bvx/Lrll/bqObsO
+         MYAMeD1ZPLAL6fkBQvWIVAvMuKSrUU9N7gFHGrYmjLJ+CdLPvi2fK6ymKQ3cu2UKJZMo
+         TzkYLrJhAyq+ZdWY+kT/s8ic+ZJ8i1k9WnfBVwEpf/4f5oW9umScuU7sbdi9vsgSXAGx
+         zFTw==
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20260327;
+        h=message-id:to:from:subject:mime-version:date:sender:dkim-signature
+         :dkim-signature;
+        bh=jDfhg3MNxj9H3JVfkA+6hPbiPJiNaKt3/W3gs1dv+rg=;
+        fh=uDQ9+2eQZXf2up0uGJxHfCODtkb3NuGmtpRWriS8O+I=;
+        b=B4lIPt6yWAjmwV2lrlLJjV3Hm7hI89bc9JvykPZdj7G3/MowKym++A3DmQwNyEOuVf
+         hcTSToHf5v92TF3IdqBNysxsZhVXyk4dsCMmfB282j+yxFwAHUIIJsnDpe1wxCRWfQVk
+         Otn4PD0CXKu6mj1CUmBWrz6sdyR7Qv2BRrteAKBUFt0A1bB9EkTOduAiJXmnxTrVz6Y0
+         0j9evWAjdErDWU75o0ijdsg6G28fhzDPxzt9mXb9iogPHxfDZTrX3Mvt2PV62cEAQNKT
+         P8yMPTFR0AwLFi0iJZSpyrstFjgD9dwHbBvDQcgP2Pr3PjIOdWRfp7E5eIgIEE8/3X/M
+         Zk2A==;
+        dara=google.com
+ARC-Authentication-Results: i=1; mx.google.com;
+       dkim=pass header.i=@mg.upwork.com header.s=k1 header.b=MlpNClgF;
+       dkim=pass header.i=@mailgun.org header.s=mg header.b=bcTPEnvM;
+       spf=pass (google.com: domain of bounce+c4e0d8.010a37-user=example.com@mg.upwork.com designates 69.72.32.66 as permitted sender) smtp.mailfrom="bounce+c4e0d8.010a37-user=example.com@mg.upwork.com";
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=upwork.com
+Return-Path: <bounce+c4e0d8.010a37-user=example.com@mg.upwork.com>
+Received: from v566.v54767b5a.usw1.send.mailgun.net (v566.v54767b5a.usw1.send.mailgun.net. [69.72.32.66])
+        by mx.google.com with UTF8SMTPS id d2e1a72fcca58-8ea4630de7csi377149b3a.226.2026.12.12.04.27.36
+        for <freelancer@example.com>
+        (version=TLS1_2 cipher=ECDHE-ECDSA-AES128-GCM-SHA256 bits=128/128);
+        Sat, 12 Dec 2026 04:27:37 -0800 (PST)
+Received-SPF: pass (google.com: domain of bounce+c4e0d8.010a37-user=example.com@mg.upwork.com designates 69.72.32.66 as permitted sender) client-ip=69.72.32.66;
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@mg.upwork.com header.s=k1 header.b=MlpNClgF;
+       dkim=pass header.i=@mailgun.org header.s=mg header.b=bcTPEnvM;
+       spf=pass (google.com: domain of bounce+c4e0d8.010a37-user=example.com@mg.upwork.com designates 69.72.32.66 as permitted sender) smtp.mailfrom="bounce+c4e0d8.010a37-user=example.com@mg.upwork.com";
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=upwork.com
+DKIM-Signature: a=rsa-sha256; v=1; c=relaxed/relaxed; d=mg.upwork.com; q=dns/txt; s=k1; t=1797078455; x=1797085655;
+ h=Message-Id: To: To: From: From: Subject: Subject: Content-Type: Mime-Version: Date: Sender: Sender: X-Feedback-Id;
+ bh=jDfhg3MNxj9H3JVfkA+6hPbiPJiNaKt3/W3gs1dv+rg=;
+ b=MlpNClgFMloHFyj8BsdM1LBMGuquxb9tUD7cspOVAqWnXBt4OWGFiQTCEJJbGXZL1qih/ZHbLEdrx2S/snHgg8pqQkRLCLDAsBLn2p++qq/xCSxrYiLEjxeBuZYyaW7ZYEle7II4FtiFRHJw/n9V1I26MJ0B1AacujxXVOPyw4M=
+DKIM-Signature: a=rsa-sha256; v=1; c=relaxed/relaxed; d=mailgun.org; q=dns/txt; s=mg; t=1797078455; x=1797085655;
+ h=Message-Id: To: To: From: From: Subject: Subject: Content-Type: Mime-Version: Date: Sender: Sender: X-Feedback-Id;
+ bh=jDfhg3MNxj9H3JVfkA+6hPbiPJiNaKt3/W3gs1dv+rg=;
+ b=bcTPEnvMCgQU3XNLM2caPyrDu3A/hTE83etvgpB4CSPYKN2rmMbLbZTGSc3NmiPfNeVpl8DP6Ib/QDHLNpjPYYBk+zNk17e7d8WN9KauatQ9C0L/qONVTyQYkp76hLkBxWpQQ9aVfTAjjCLj/P34G4SpTwPCeFDmWayNrsbk0Jg=
+X-Mailgun-Sid: WyIxMTIzMyIsInNraWNrbGV3QGdtYWlsLmNvbSIsIjAxMGEzNyJd
+X-Feedback-Id: postmaster@mg.upwork.com:template:talent_retention/as-available:550b37b963badc4cf8629b40:mailgun
+Received: by 219d1a41840f934acb38b0206aac88a9d9fd3ab2909d4102f54ab8fe5e996ba0 with HTTP
+ id 6b1d3db60d08f471811482f5; Sat, 12 Dec 2026 12:27:34 GMT
+X-Mailgun-Sending-Ip-Pool-Name: ip-pool-mg.upwork
+X-Mailgun-Sending-Ip-Pool: 69151f1a2823df2963fd5fc5
+X-Mailgun-Sending-Ip: 69.72.32.66
+Sender: donotreply=upwork.com@mg.upwork.com
+Date: Sat, 12 Dec 2026 12:27:34 +0000
+Mime-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="a9feb77d4b810ae3ace4ee446bc5be5439f3dae95f0a017bb30cc1c9df3f"
+Subject: =?UTF-8?q?New_job_alert:_Backend_Developer_Needed_=E2=80=93_HIPAA_Medical?=
+ =?UTF-8?q?_Platform_...?=
+From: Upwork Notification <donotreply@upwork.com>
+To: freelancer@example.com
+X-Mailgun-Tag: template:talent_retention/as-available
+X-Mailgun-Drop-Message: false
+X-Mailgun-Variables: {"x-eo-mailgun-id": "2131727659262734336"}
+Message-Id: <20261212122734.ddfbeeca0198bb61@mg.upwork.com>
+
+--a9feb77d4b810ae3ace4ee446bc5be5439f3dae95f0a017bb30cc1c9df3f
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/plain; charset="utf-8"
+
+
+
+New job alert
+
+Hi there,
+
+This job was just posted and matches your alert settings.
+
+----------
+
+Backend Developer Needed =E2=80=93 HIPAA Medical Platfo...: https://www.upw=
+ork.com/jobs/~022131727572450091129?link=3Dtitle&n=3Dnull&utm_medium=3Demai=
+l&utm_source=3Dmailgun&utm_campaign=3Dtalent_retention%2Fas-available&email=
+_uid=3D2131727659262734336&frkscc=3DQdGVpCBk8Zzs
+
+  Fixed: $100.00 =C2=B7 Est. time: 1 to 3 months =C2=B7 Posted Sat, Dec 12
+
+We are looking for an experienced backend developer to fix existing backend=
+ issues, clean up our codebase, and improve the stability, security, and ma=
+=2E.. more: https://www.upwork.com/job=
+s/~022131727572450091129?link=3Dmore&n=
+=3Dnull&utm_medium=3Demail&utm_source=3Dmailgun&utm_campaign=3Dtalent_reten=
+tion%2Fas-available&email_uid=3D2131727659262734336&frkscc=3DXGT1SlMOfvhR
+
+Skills:
+JavaScript: https://www.upwork.com/s/emails/nx/search/jobs/?utm_medium=3Dem=
+ail&utm_source=3Dmailgun&utm_campaign=3Dtalent_retention%2Fas-available&ema=
+il_uid=3D2131727659262734336&frkscc=3D1xyFISTea3EY
+Web Development: https://www.upwork.com/s/emails/nx/search/jobs/?utm_medium=
+=3Demail&utm_source=3Dmailgun&utm_campaign=3Dtalent_retention%2Fas-availabl=
+e&email_uid=3D2131727659262734336&frkscc=3DqBWELQdN1v2c
+Node.js: https://www.upwork.com/s/emails/nx/search/jobs/?utm_medium=3Demail=
+&utm_source=3Dmailgun&utm_campaign=3Dtalent_retention%2Fas-available&email_=
+uid=3D2131727659262734336&frkscc=3DID5Rj8zQ8SxI
+API: https://www.upwork.com/s/emails/nx/search/jobs/?utm_medium=3Demail&utm=
+_source=3Dmailgun&utm_campaign=3Dtalent_retention%2Fas-available&email_uid=
+=3D2131727659262734336&frkscc=3DRAMhUPwdzuaB
++2 more
+
+Payment verified =C2=B7 5.0 stars =C2=B7 $200 spent =C2=B7 Austria
+
+    ----------
+
+View job details: https://www.upwork.com/jobs/~022131727572450091129?frkscc=
+=3Dn4D9wFItG0ZJ
+
+You received this email because Freelancer Plus members have access to job =
+alerts. Notifications are sent based on previous jobs you've submitted prop=
+osals for. If you no longer want to get these alerts via email, you can man=
+age your alert preferences: https://www.upwork.com/ab/notifications/?tab=3D=
+job_alerts&settings=3Dtrue&utm_medium=3Demail&utm_source=3Dmailgun&utm_camp=
+aign=3Dtalent_retention%2Fas-available&email_uid=3D2131727659262734336&frks=
+cc=3DI7NNuXAyT7lU.
+
+
+--a9feb77d4b810ae3ace4ee446bc5be5439f3dae95f0a017bb30cc1c9df3f
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.0 Transitional//EN"> <html lang=
+=3D"en" xml:lang=3D"en">
+<head> <meta charset=3D"utf-8" /> <meta name=3D"x-apple-disable-message-ref=
+ormatting"> <meta name=3D"viewport" content=3D"width=3Ddevice-width, initia=
+l-scale=3D1" /> <link href=3D"https://fonts.googleapis.com/css?family=3DHel=
+vetica:400,700" rel=3D"stylesheet"> <title>New job alert</title> <style typ=
+e=3D"text/css"> body { background-color: #E0E0E0; color: #001E00; font-fami=
+ly: Helvetica, Arial, sans-serif !important; margin: 0; } table { line-heig=
+ht: inherit; font-size: inherit; } img { border-style: none; } .p-0-top { p=
+adding-top: 0 !important; } .p-30-left { padding-left: 30px !important; } .=
+p-30-right { padding-right: 30px !important; } .p-10-left { padding-left: 1=
+0px !important; } .p-10-right { padding-right: 10px !important; } .card-box=
+=2Enext { margin-top: 40px; } .paragrap=
+h { margin-top: 20px; } .paragraph.is-=
+small { margin-top: 10px; } .full-width-divider { margin-left: -20px; margi=
+n-right: -20px; } .parent-full-width { margin: 0 -20px; } a { text-decorati=
+on: none; color: inherit; } a[x-apple-data-detectors] { color: inherit !imp=
+ortant; text-decoration: none !important; font-size: inherit !important; fo=
+nt-family: inherit !important; font-weight: inherit !important; line-height=
+: inherit !important; } .row { overflow: hidden; } .address-link a { color:=
+ #65735B !important; text-decoration: none !important; } .mso-hidden { disp=
+lay: block; } @media (min-width: 600px) { .p-30-left-md { padding-left: 30p=
+x !important; } .p-30-right-md { padding-right: 30px !important; } .p-20-le=
+ft-md { padding-left: 20px !important; } .p-20-right-md { padding-right: 20=
+px !important; } .p-10-left-md { padding-left: 10px !important; } .p-10-rig=
+ht-md { padding-right: 10px !important; } .p-0-top-md { padding-top: 0 !imp=
+ortant; } .card-box.first { margin-top: 30px; } .card-row { padding-left: 3=
+0px !important; padding-right: 30px !important; } .card-row-banner { paddin=
+g-left: 50px !important; padding-right: 50px !important; } .split-details-r=
+ow > span:last-child { float: right; } .banner { padding: 55px 58px 66px 50=
+px !important; } .full-width-divider { margin-left: -30px; margin-right: -3=
+0px; } .p-xl-left-md { padding-left: 80px; } .m-0-top-md { margin-top: 0 !i=
+mportant; } .d-md-none { display: block !important; } .d-md-inline-bl { dis=
+play: inline-block !important; } .parent-full-width { margin: 0 !important;=
+ } .button-holder { max-width: 280px !important; } .col-md-9 { width: 66%; =
+float: left; } .col-md-6 { width: 50%; float: left; } .col-md-3 { width: 34=
+%; float: left; } .align-right-desktop { text-align: right; } .desktop-hidd=
+en { display: none; } .desktop-visible { display: block; } .flex-row-column=
+ { flex-direction: row; } } @media (max-width: 599px) { .m--xs-left-sm { ma=
+rgin-left: -5px; } .m--xs-right-sm { margin-right: -5px; } .d-md-none { dis=
+play: none !important; } .p-0-left-md { padding-left: 0 !important; } .p-0-=
+right-md { padding-right: 0 !important; } .w100percent { width: 100% !impor=
+tant; min-width: 100% !important; height: auto !important; } .mobile-displa=
+y { display: block !important; width: auto !important; height: auto !import=
+ant; overflow: visible !important; visibility: visible !important; float: n=
+one !important; max-height: inherit !important; line-height: normal !import=
+ant; } .mobile-hidden { display: none; } .mobile-visible { display: block; =
+} .ac { text-align: center !important; } .dn { display: none !important; } =
+=2Edb { display: block !important; } .p=
+lr0 { padding-left: 0px !important; pa=
+dding-right: 0px !important; } .plr20{ padding-left: 20px !important; paddi=
+ng-right: 20px !important; } .pt0{ padding-top: 0px !important; } .pt10{ pa=
+dding-top:10px !important; } .pt20{ padding-top:20px !important; } .pt30{ p=
+adding-top: 30px !important; } .pb0{ padding-bottom: 0px !important; } .pb1=
+0{ padding-bottom: 10px !important; } .pb20{ padding-bottom: 10px !importan=
+t; } .pb30{ padding-bottom: 10px !important; } .split-details-row > span:fi=
+rst-child:after { content: "\a"; white-space: pre; } .flex-row-column { fle=
+x-direction: column; } .mobile_full_width_cta a { display: block !important=
+; } } </style> <!--[if (mso)|(IE)]> <xml:namespace ns=3D"urn:schemas-micros=
+oft-com:vml" prefix=3D"v" /> <style>v\: * { behavior: url(#default#VML); di=
+splay: inline-block }</style> <!<![endif]--> <!--[if (gte mso 9)|(IE)]> <st=
+yle> .mso-hidden { display: none; } .parent-full-width { margin: 0 !importa=
+nt; } .d-md-none { display: block !important; float: right; margin-left: 10=
+px; } </style> <![endif]-->
+</head> <body> <!--[if mso]> <style type=3D"text/css"> body, table, td, str=
+ong, h1, h2, h3, h4, h5, b {font-family: Arial, Helvetica, sans-serif !impo=
+rtant;} </style> <![endif]--> <div style=3D"display: none;">This job was ju=
+st posted and matches your alert settings.</div> <table bgcolor=3D"#E0E0E0"=
+ border=3D"0" cellpadding=3D"0" cellspacing=3D"0" width=3D"100%"> <tbody> <=
+tr> <!--[if (gte mso 9)|(IE)]> <td><table cellspacing=3D"0" cellpadding=3D"=
+0" width=3D"600" border=3D"0" align=3D"center"><tr> <![endif]--> <td> <div =
+style=3D" margin: 0 auto; font-size: 16px; line-height: 24px;"> <table bord=
+er=3D"0" cellpadding=3D"0" cellspacing=3D"0" width=3D"100%"> <tbody> <tr> <=
+td> <div style=3D"max-width: 600px; margin: auto;"> <table border=3D"0" cel=
+lpadding=3D"0" cellspacing=3D"0" class=3D"card-box first" width=3D"100%" > =
+<tbody> <tr> <td> <table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" c=
+lass=3D"card-box" width=3D"100%"> <tbody> <tr> <td style=3D"background-colo=
+r: white; padding-top: 0px; padding-bottom: 32px; border-top-left-radius:16=
+px; border-top-right-radius:16px;" class=3D"card"> <table border=3D"0" cell=
+padding=3D"0" cellspacing=3D"0" width=3D"100%"> <tbody> <tr> <td class=3D"m=
+obile-hidden" align=3D"left" style=3D"background-color: #000000; padding-to=
+p: 30px; padding-bottom: 30px; padding-left:30px; border-top-left-radius:16=
+px; border-top-right-radius:16px;"> <a href=3D"https://www.upwork.com?frksc=
+c=3Dg1WqlPrcM2uQ"> <img src=3D"https://www.upwork.com/s/emails/upwork-white=
+-logo@2x.png" alt=3D"Upwork" width=3D"104" height=3D"30" style=3D" vertical=
+-align: middle; "
+> </a> </td> <td class=3D"desktop-hidden" align=3D"left" style=3D"backgroun=
+d-color: #000000; padding-top: 20px; padding-bottom: 30px; padding-left:30p=
+x; border-top-left-radius:16px; border-top-right-radius:16px;"> <a href=3D"=
+https://www.upwork.com?frkscc=3D9KVVaLOhnYW5"> <img src=3D"https://www.upwo=
+rk.com/s/emails/upwork-white-logo@2x.png" alt=3D"Upwork" width=3D"70" heigh=
+t=3D"20" style=3D" vertical-align: middle; "
+> </a> </td> </tr> <tr> <td class=3D"card-row" style=3D"font-family: Helvet=
+ica, Arial, sans-serif; font-size: 16px; line-height: 24px; word-break: bre=
+ak-word; padding-left: 20px; padding-right: 20px; padding-top: 36px; paddin=
+g-bottom: 16px; margin-left: px; margin-right: px; "> <h4 style=3D"margin-t=
+op: 0; margin-bottom: 0; font-family: Helvetica; font-weight: 700; font-siz=
+e: 22px; line-height: 28px; color: #000000;">New job alert</h4> </td> </tr>=
+ <tr> <td class=3D"card-row" style=3D"font-family: Helvetica, Arial, sans-s=
+erif; font-size: 16px; line-height: 24px; word-break: break-word; padding-l=
+eft: 20px; padding-right: 20px; margin-left: px; margin-right: px; "> <div =
+style=3D"font-family: Helvetica, Arial, sans-serif; color: #000000; font-si=
+ze: 16px; font-family: &#39;Neue Montreal&#39;, Helvetica, Arial; font-weig=
+ht: 400; line-height: 21px; word-break: normal; " > Hi there, </div> </td=
+> </tr> <tr> <td class=3D"card-row" style=3D"font-family: Helvetica, Arial,=
+ sans-serif; font-size: 16px; line-height: 24px; word-break: break-word; pa=
+dding-left: 20px; padding-right: 20px; padding-top: 20px; margin-left: px; =
+margin-right: px; "> <div style=3D"font-family: Helvetica, Arial, sans-seri=
+f; color: #000000; font-size: 16px; font-family: &#39;Neue Montreal&#39;, H=
+elvetica, Arial; font-weight: 400; line-height: 21px; word-break: normal; "=
+ >
+This job was just posted and matches your alert settings.
+</div> </td> </tr> <tr> <td class=3D"card-row" style=3D"font-family: Helvet=
+ica, Arial, sans-serif; font-size: 16px; line-height: 24px; word-break: bre=
+ak-word; padding-left: 20px; padding-right: 20px; padding-top: 24px; paddin=
+g-bottom: 24px; margin-left: px; margin-right: px; "> <div class=3D"full-wi=
+dth-divider"> <table border=3D"0" cellpadding=3D"0" cellspacing=3D"0" width=
+=3D"100%"> <tr><td style=3D"font-size: 0; line-height: 0; border-top: 1px s=
+olid #E4EBE4;">&nbsp;</td></tr> </table> </div> </td> </tr> <tr> <td class=
+=3D"card-row" style=3D"font-family: Helvetica, Arial, sans-serif; font-size=
+: 16px; line-height: 24px; word-break: break-word; padding-left: 20px; padd=
+ing-right: 20px; padding-bottom: 24px; margin-left: px; margin-right: px; "=
+> <div style=3D"font-family: Helvetica, Arial, sans-serif; margin-bottom: 1=
+2px; word-break: normal; " > <h4 style=3D"margin-top: 0; margin-bottom: 0; =
+font-family: Helvetica, Arial, sans-serif; font-weight: 700; font-size: 14p=
+x; line-height: 22px; color: #000000;">Posted </h4> </div> <h4 style=3D"mar=
+gin-top: 0; margin-bottom: 0; font-family: &#39;Neue Montreal&#39;, Helveti=
+ca, Arial; font-weight: 700; font-size: 20px; line-height: 26px; color: #00=
+0000;"> <a href=3D"https://www.upwork.com/jobs/~022131727572450091129?link=
+=3Dtitle&amp;n=3Dnull&amp;utm_medium=3Demail&amp;utm_source=3Dmailgun&amp;u=
+tm_campaign=3Dtalent_retention%2Fas-available&amp;email_uid=3D2131727659262=
+734336&amp;frkscc=3DYumStS1zwang" target=3D"_blank" style=3D"color: #000000=
+; text-decoration: none; word-break: break-word;">Backend Developer Needed =
+=E2=80=93 HIPAA Medical Platfo&hellip;</a> </h4> <table border=3D"0" cellpa=
+dding=3D"0" cellspacing=3D"0" width=3D"100%"> <tr> <td style=3D"padding-top=
+: 5px; text-align: left; vertical-align: top;font-size: 16px; line-height: =
+24px; font-family:Helvetica,Arial,Sans Serif;"> <div style=3D"font-family: =
+Helvetica, Arial, sans-serif; color: #181818; font-size: 14px; line-height:=
+ 22px; word-break: normal; " >
+<span style=3D"font-weight: normal;">
+<span style=3D"color: #181818; " >Fixed-price</span></span>&nbsp;
+<span style=3D"color: #65735B; " >&bull;</span>&nbsp;<span style=3D"font-we=
+ight: normal;">
+<span style=3D"color: #181818; " ><span style=3D"font-weight: normal;">
+<span style=3D"color: #181818; " >$100.00</span></span></span></span>
+</div> </td> </tr> </table> <table border=3D"0" cellpadding=3D"0" cellspaci=
+ng=3D"0" width=3D"100%"> <tr> <td style=3D"padding-top: 10px; text-align: l=
+eft; vertical-align: top;font-size: 16px; line-height: 24px; font-family:He=
+lvetica,Arial,Sans Serif;"> <div style=3D"font-family: Helvetica, Arial, sa=
+ns-serif; word-break: normal; " > We are looking for an experienced backend=
+ developer to fix existing backend issues, clean up our codebase, and impro=
+ve the stability, sec&hellip; <a href=3D"https://www.upwork.com/jobs/~02213=
+1727572450091129?link=3Dmore&amp;n=3Dnull&amp;utm_medium=3Demail&amp;utm_so=
+urce=3Dmailgun&amp;utm_campaign=3Dtalent_retention%2Fas-available&amp;email=
+_uid=3D2131727659262734336&amp;frkscc=3DXvraS5XghanN" target=3D"_blank" sty=
+le=3D"color: #14A800; text-decoration: underline; word-break: break-word;">=
+more</a> </div> </td> </tr> </table> <table border=3D"0" cellpadding=3D"0" =
+cellspacing=3D"0" width=3D"100%"> <tr> <td style=3D"padding-top: 5px; text-=
+align: left; vertical-align: top;font-size: 16px; line-height: 24px; font-f=
+amily:Helvetica,Arial,Sans Serif;"> <div style=3D"font-family: Helvetica, A=
+rial, sans-serif; word-break: normal; " > <a href=3D"https://www.upwork.com=
+/nx/search/jobs/?frkscc=3DY62XUTl3gPR9" target=3D"_blank" style=3D"word-bre=
+ak: break-word; background-color: #E9E9E9; border-radius: 20px; color: #000=
+; display: inline-block; font-family: Helvetica; font-size: 14px; font-styl=
+e: normal; font-weight: 400; line-height: 22px; margin-bottom: 3px; margin-=
+right: 2px; margin-top: 3px; padding-bottom: 6px; padding-left: 10px; paddi=
+ng-right: 10px; padding-top: 6px; text-decoration: none;
+">JavaScript</a> <a href=3D"https://www.upwork.com/nx/search/jobs/?frkscc=
+=3DFUbMsK4fgli8" target=3D"_blank" style=3D"word-break: break-word; backgro=
+und-color: #E9E9E9; border-radius: 20px; color: #000; display: inline-block=
+; font-family: Helvetica; font-size: 14px; font-style: normal; font-weight:=
+ 400; line-height: 22px; margin-bottom: 3px; margin-right: 2px; margin-top:=
+ 3px; padding-bottom: 6px; padding-left: 10px; padding-right: 10px; padding=
+-top: 6px; text-decoration: none;
+">Web Development</a> <a href=3D"https://www.upwork.com/nx/search/jobs/?frk=
+scc=3DEi7BBSbu7Xik" target=3D"_blank" style=3D"word-break: break-word; back=
+ground-color: #E9E9E9; border-radius: 20px; color: #000; display: inline-bl=
+ock; font-family: Helvetica; font-size: 14px; font-style: normal; font-weig=
+ht: 400; line-height: 22px; margin-bottom: 3px; margin-right: 2px; margin-t=
+op: 3px; padding-bottom: 6px; padding-left: 10px; padding-right: 10px; padd=
+ing-top: 6px; text-decoration: none;
+">Node.js</a> <a href=3D"https://www.upwork.com/nx/search/jobs/?frkscc=3Drq=
+xe7DCTpZf6" target=3D"_blank" style=3D"word-break: break-word; background-c=
+olor: #E9E9E9; border-radius: 20px; color: #000; display: inline-block; fon=
+t-family: Helvetica; font-size: 14px; font-style: normal; font-weight: 400;=
+ line-height: 22px; margin-bottom: 3px; margin-right: 2px; margin-top: 3px;=
+ padding-bottom: 6px; padding-left: 10px; padding-right: 10px; padding-top:=
+ 6px; text-decoration: none;
+">API</a> <a href=3D"https://www.upwork.com/nx/search/jobs/?frkscc=3DKX7QEM=
+GVSbpR" target=3D"_blank" style=3D"word-break: break-word; background-color=
+: #E9E9E9; border-radius: 20px; color: #000; display: inline-block; font-fa=
+mily: Helvetica; font-size: 14px; font-style: normal; font-weight: 400; lin=
+e-height: 22px; margin-bottom: 3px; margin-right: 2px; margin-top: 3px; pad=
+ding-bottom: 6px; padding-left: 10px; padding-right: 10px; padding-top: 6px=
+; text-decoration: none;
+">+2</a> </div> </td> </tr> </table> <table border=3D"0" cellpadding=3D"0" =
+cellspacing=3D"0" width=3D"100%"> <tr> <td style=3D"padding-top: 5px; text-=
+align: left; vertical-align: top;font-size: 16px; line-height: 24px; font-f=
+amily:Helvetica,Arial,Sans Serif;"> <div style=3D"font-family: Helvetica, A=
+rial, sans-serif; padding-top: 19px; color: #181818; font-size: 14px; line-=
+height: 22px; word-break: normal; " > <span style=3D"color: #181818; " >Pay=
+ment verified</span>
+<div style=3D"font-family: Helvetica, Arial, sans-serif; padding-left: 3px;=
+ display: inline; word-break: normal; " > <img src=3D"https://www.upwork.co=
+m/s/emails/talent_retention/payment_verified_blue.png" alt=3D"verified" hei=
+ght=3D"14" style=3D" vertical-align: middle; "
+> </div>
+&nbsp;
+<span style=3D"color: #65735B; " >&bull;</span>&nbsp;
+<div style=3D"font-family: Helvetica, Arial, sans-serif; padding-left: 3px;=
+ display: inline; word-break: normal; " > <img src=3D"https://www.upwork.co=
+m/s/emails/star-yellow-bg.png" alt=3D"stars" height=3D"14" style=3D" vertic=
+al-align: middle; margin-top: -2px; "
+> </div> <span style=3D"color: #181818; " >5.0</span>&nbsp;
+<span style=3D"color: #65735B; " >&bull;</span>&nbsp;
+<span style=3D"color: #181818; " >$200 spent</span>&nbsp;
+<span style=3D"color: #65735B; " >&bull;</span>&nbsp;
+<span style=3D"color: #181818; " >Austria</span>
+</div> </td> </tr> </table> </td> </tr> <tr> <td class=3D"card-row" align=
+=3D"left" style=3D"font-family: Helvetica, Arial, sans-serif; font-size: 16=
+px; line-height: 24px; word-break: break-word; padding-left: 20px; padding-=
+right: 20px; padding-top: 24px; padding-bottom: 24px; margin-left: px; marg=
+in-right: px; "> <a href=3D"https://www.upwork.com/jobs/~022131727572450091=
+129?frkscc=3DY3AuDEDNStQa" target=3D"_blank" style=3D"display: inline-block=
+; background-color: #000000; color: #FFFFFF; font-family: Helvetica, Arial,=
+ sans-serif; font-size: 16px; font-weight: 700; line-height: 1; text-align:=
+ center; text-decoration: none; padding: 12px 24px; border-radius: 100px; -=
+webkit-text-size-adjust: none; mso-hide: all;">View job details</a>
+<!--[if mso]>
+<v:roundrect xmlns:v=3D"urn:schemas-microsoft-com:vml" xmlns:w=3D"urn:schem=
+as-microsoft-com:office:word" href=3D"https://www.upwork.com/jobs/~02213172=
+7572450091129?frkscc=3DY3AuDEDNStQa" style=3D"height:40px; v-text-anchor:mi=
+ddle; width:140px;" arcsize=3D"50%" strokecolor=3D"#000000" fillcolor=3D"#0=
+00000"> <w:anchorlock/> <center style=3D"color:#FFFFFF; font-family:Helveti=
+ca,Arial,sans-serif; font-size:16px; font-weight:700;">View job details</ce=
+nter>
+</v:roundrect>
+<![endif]--> </td> </tr> <tr> <td class=3D"card-row" style=3D"font-family: =
+Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; word-brea=
+k: break-word; padding-left: 20px; padding-right: 20px; padding-bottom: 6px=
+; margin-left: px; margin-right: px; "> <span style=3D"color: #000000; font=
+-size: 12px; font-weight: 400; line-height: 16px;
+" >You received this email because Freelancer Plus members have access to j=
+ob alerts. Notifications are sent based on previous jobs you've submitted p=
+roposals for. If you no longer want to get these alerts via email, you can =
+<a href=3D"https://www.upwork.com/ab/notifications/?tab=3Djob_alerts&amp;se=
+ttings=3Dtrue&amp;utm_medium=3Demail&amp;utm_source=3Dmailgun&amp;utm_campa=
+ign=3Dtalent_retention%2Fas-available&amp;email_uid=3D2131727659262734336&a=
+mp;frkscc=3DuLWhYG1r7McF" target=3D"_blank" style=3D"color: #000000; text-d=
+ecoration: underline; word-break: break-word;">manage your alert preference=
+s</a>.</span> </td> </tr> </tbody> </table> </td> </tr> </tbody> </table> <=
+/td> </tr> </tbody> </table> <table width=3D"600" border=3D"0" cellspacing=
+=3D"0" cellpadding=3D"0" class=3D"w100percent" style=3D"width:600px; border=
+-top:1px solid #DADADA; border-radius:0px 0px 16px 16px;" align=3D"center" =
+bgcolor=3D"#FFFFFFF"> <tr> <td style=3D"padding: 0px 0px"> <table width=3D"=
+100%" border=3D"0" cellspacing=3D"0" cellpadding=3D"0" align=3D"center" bgc=
+olor=3D"#FFFFFF"> <tr> <td style=3D"padding-top: 30px; padding-bottom: 30px=
+; padding-right:30px; padding-left:30px;" class=3D"plr_mobile"> <table clas=
+s=3D"w100percent" border=3D"0" cellspacing=3D"0" cellpadding=3D"0" align=3D=
+"right" style=3D"float:right;"> <tr> <td align=3D"center"> <table border=3D=
+"0" cellspacing=3D"0" cellpadding=3D"0"> <tr> <td align=3D"center" style=3D=
+"font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;col=
+or:#000000;font-weight:normal;padding-bottom:10px;text-align:center;" class=
+=3D"ac">Mobile app</td> </tr> <tr> <td align=3D"center" class=3D"ac" style=
+=3D"text-align:center;"> <table border=3D"0" cellspacing=3D"0" cellpadding=
+=3D"0" align=3D"center" role=3D"presentation" style=3D"margin:0 auto;"> <tr=
+> <td style=3D"padding-right:6px;width:40px" width=3D"40" valign=3D"middle"=
+><a href=3D"https://apps.apple.com/us/developer/upwork-global-inc/id3293776=
+09", title=3D"Download Upwork app from iTunes"><img src=3D"https://www.upwo=
+rk.com/s/emails/emails/social/apple-icon.png" alt=3D"Download Upwork app fr=
+om iTunes" width=3D"40" style=3D"width:40px;display:block"></a></td> <td st=
+yle=3D"padding-left:6px;width:40px" width=3D"40" valign=3D"middle"><a href=
+=3D"https://play.google.com/store/apps/details?id=3Dcom.upwork.android.apps=
+=2Emain" title=3D"Download Upwork app f=
+rom Google Play"><img src=3D"https://w=
+ww.upwork.com/s/emails/emails/social/android-icon.png" alt=3D"Download Upwo=
+rk app from Google Play" border=3D"0" width=3D"40" style=3D"width:40px;disp=
+lay:block"></a></td> </tr> </table> </td> </tr> </table> </td> </tr> </tabl=
+e> <table border=3D"0" cellspacing=3D"0" cellpadding=3D"0" align=3D"left" c=
+lass=3D"w100percent" style=3D"float:left;"> <tr> <td align=3D"center"> <tab=
+le border=3D"0" cellspacing=3D"0" cellpadding=3D"0"> <tr> <td align=3D"cent=
+er" style=3D"font-family:Helvetica,Arial,sans-serif;font-size:14px;line-hei=
+ght:22px;color:#000000;font-weight:normal;padding-bottom:10px;text-align:ce=
+nter;" class=3D"ac pt20">Follow us</td> </tr> <tr> <td> <table border=3D"0"=
+ cellspacing=3D"0" cellpadding=3D"0"> <tr> <td style=3D"padding-right:12px;=
+width:40px" width=3D"40"><a href=3D"https://www.facebook.com/upwork" title=
+=3D"Visit Upwork on Facebook"><img src=3D"https://www.upwork.com/s/emails/e=
+mails/social/facebook-icon.png" alt=3D"Facebook" width=3D"40" style=3D"widt=
+h:40px;display:block"></a></td> <td style=3D"padding-right:12px;width:40px"=
+ width=3D"40"><a href=3D"https://www.linkedin.com/company/upwork" title=3D"=
+Read Upwork company news on LinkedIn"><img src=3D"https://www.upwork.com/s/=
+emails/emails/social/linkedin-icon.png" alt=3D"Linkedin" width=3D"40" style=
+=3D"width:40px;display:block"></a></td> <td style=3D"padding-right:12px;wid=
+th:40px" width=3D"40"><a href=3D"https://twitter.com/Upwork" title=3D"Follo=
+w @Upwork on X"><img src=3D"https://www.upwork.com/s/emails/emails/social/x=
+-icon.png" alt=3D"X" width=3D"40" style=3D"width:40px;display:block"></a></=
+td> <td style=3D"padding-right:12px;width:40px" width=3D"40"><a href=3D"htt=
+ps://www.youtube.com/channel/UCvxGFOnwUBDHHcxuPqhe4CQ" title=3D"Watch Upwor=
+k videos on YouTube"><img src=3D"https://www.upwork.com/s/emails/emails/soc=
+ial/youtube-icon.png" alt=3D"YouTube" width=3D"40" style=3D"width:40px;disp=
+lay:block"></a></td> <td style=3D"padding-right:12px;width:40px" width=3D"4=
+0"><a href=3D"https://www.instagram.com/upwork/" title=3D"Follow Upwork on =
+Instagram"><img src=3D"https://www.upwork.com/s/emails/emails/social/ig-ico=
+n.png" alt=3D"Instagram" width=3D"40" style=3D"width:40px;display:block"></=
+a></td> <td style=3D"padding-right:2px;width:40px" width=3D"40" class=3D"pl=
+r0"><a href=3D"https://www.reddit.com/r/Upwork" title=3D"Visit Upwork on Re=
+ddit"><img src=3D"https://www.upwork.com/s/emails/emails/social/reddit-icon=
+=2Epng" alt=3D"Reddit" border=3D"0" wid=
+th=3D"40" style=3D"width:40px;display:=
+block"></a></td> </tr> </table> </td> </tr> </table> </td> </tr> </table> <=
+/td> </tr> </table> <table width=3D"600" border=3D"0" cellspacing=3D"0" cel=
+lpadding=3D"0" class=3D"w100percent" style=3D"width:600px; border-radius:0p=
+x 0px 16px 16px;" align=3D"center" bgcolor=3D"#FFFFFF"> <tr> <td align=3D"c=
+enter" style=3D"font-family:Helvetica,Arial,sans-serif;font-size:14px;line-=
+height:22px;color:#000000;padding:25px 5px 0px 5px"> <a style=3D"color:#000=
+000; text-decoration:underline; font-weight:bold;" href=3D"https://www.upwo=
+rk.com/legal?utm_medium=3Demail&amp;utm_source=3Dmailgun&amp;utm_campaign=
+=3Dtalent_retention%2Fas-available&amp;email_uid=3D2131727659262734336&amp;=
+frkscc=3DhFGro1CtvzTT#privacy" class=3D"db">Privacy Policy</a> <span class=
+=3D"dn">&nbsp;&nbsp;</span> <a style=3D"color:#000000; text-decoration:unde=
+rline; font-weight:bold;" href=3D"https://support.upwork.com/hc?utm_medium=
+=3Demail&amp;utm_source=3Dmailgun&amp;utm_campaign=3Dtalent_retention%2Fas-=
+available&amp;email_uid=3D2131727659262734336&amp;frkscc=3Dw56weT2UDAqT" cl=
+ass=3D"db pt0">Contact Support</a> <span class=3D"dn">&nbsp;&nbsp;</span> <=
+a style=3D"color:#000000; text-decoration:underline; font-weight:bold;" hre=
+f=3D"https://www.upwork.com/ab/notification-settings?utm_medium=3Demail&amp=
+;utm_source=3Dmailgun&amp;utm_campaign=3Dtalent_retention%2Fas-available&am=
+p;email_uid=3D2131727659262734336&amp;frkscc=3DGckVHZXJ8ipy" class=3D"db pt=
+0">Notification Settings</a> </td> </tr> <tr> <td align=3D"center" style=3D=
+"font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;col=
+or:#000000;padding:5px 5px 0px 5px"> <div style=3D"font-family: Helvetica, =
+Arial, sans-serif; word-break: normal; " class=3D"address-link">
+530 Lytton Ave, Suite 301,<br class=3D"desktop-hidden"> Palo Alto, CA 94301
+</div> </td> </tr> <tr> <td align=3D"center" style=3D"font-family:Helvetica=
+,Arial,sans-serif;font-size:14px;line-height:22px;color:#000000;padding:5px=
+ 5px 30px 5px; "> <div style=3D"font-family: Helvetica, Arial, sans-serif; =
+word-break: normal; " >
+&copy; 2015 - 2026 Upwork<span style=3D"font-size:70%;line-height:0;vertica=
+l-align:3px;-webkit-text-size-adjust:none;mso-line-height-rule:exactly">&re=
+g;</span> Global LLC
+</div> </td> </tr> </table> </td> </tr> </table> </div> </td> </tr> </tbody=
+> </table> </table> </div> </td> <!--[if (gte mso 9)|(IE)]> </tr></table></=
+td> <![endif]--> </tr> </tbody> </table>
+<img width=3D"1" height=3D"1" alt=3D"" src=3D"http://email.mg.upwork.com/o/=
+eJwcjstugzAQAL8G30DrtfHjsIde-hvV2t5QCwMRcZJ-fkU0t5FGmkKggY1XQtpHDz7YeVa_FLL=
+cipNYEARY-wQmRxtDtNGUOVhVCQGdxgv0xk6l3JJIZtAxpOT0YGFbpuf9fZzrlI9NnfRYa16bvA=
+cLy8a1fXSnLtu9cZfBfHVusvefU7rsvR77gN_8GPnFtXFqol6E6m-UY7zy5bmPtRBqoz16N0d01=
+4kx7j8AAP__-WlAmg"></body>
+</html>
+--a9feb77d4b810ae3ace4ee446bc5be5439f3dae95f0a017bb30cc1c9df3f--

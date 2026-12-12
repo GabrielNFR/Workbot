@@ -15,7 +15,7 @@ from ..models import Client, utcnow
 MONEY = re.compile(r"\$\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s*([kKmM]?)")
 MONEY_SUFFIX = {"k": 1_000.0, "m": 1_000_000.0}
 BUDGET_LABEL = re.compile(
-    r"(?:budget|hourly range|hourly rate|fixed[- ]price|contract type)\s*:?\s*([^\n]{0,90})",
+    r"(?:budget|hourly range|hourly rate|hourly|fixed[- ]price|contract type)\s*:?\s*([\s\S]{0,120})",
     re.IGNORECASE,
 )
 BUDGET_STOP = re.compile(
@@ -29,6 +29,10 @@ RATING = [
     re.compile(r"([0-9]\.[0-9]{1,2})\s*★"),
     re.compile(r"★\s*([0-9]\.[0-9]{1,2})"),
     re.compile(r"([0-9]\.[0-9]{1,2})\s*(?:stars?|rating)", re.IGNORECASE),
+    # Upwork alert e-mails show "Payment verified • 5.0 • $200 spent".
+    re.compile(
+        r"payment (?:un)?verified[\s\S]{0,40}?([0-9]\.[0-9]{1,2})", re.IGNORECASE
+    ),
 ]
 PROPOSALS = re.compile(
     r"(?:proposals?\s*:?\s*(less\s+than\s*\d+|\d+\s*(?:to|-|–)\s*\d+|\d+\+))"
@@ -70,16 +74,9 @@ def _money_tokens(window: str) -> list[float]:
 def extract_budget(text: str) -> tuple[float | None, float | None, str | None, str | None]:
     """Return (min, max, kind, raw) where kind is hourly|fixed|None."""
     window = ""
-    label_match = None
-    for line in text.splitlines():
-        label_match = BUDGET_LABEL.search(line)
-        if label_match:
-            window = BUDGET_STOP.split(label_match.group(1))[0].strip()
-            break
-    if label_match is None:
-        label_match = BUDGET_LABEL.search(text)
-        if label_match:
-            window = BUDGET_STOP.split(label_match.group(1))[0].strip()
+    label_match = BUDGET_LABEL.search(text)
+    if label_match:
+        window = BUDGET_STOP.split(label_match.group(1))[0].strip()
 
     kind: str | None = None
     if HOUR_HINT.search(text):
@@ -95,9 +92,14 @@ def extract_budget(text: str) -> tuple[float | None, float | None, str | None, s
         low, high = sorted(values[:2])
     else:
         low = high = values[0]
-    raw = window.strip() if label_match else ""
-    if not raw:
-        raw = text[:120].strip()
+
+    money_matches = list(MONEY.finditer(window))
+    if money_matches:
+        first = money_matches[0]
+        last = money_matches[min(1, len(money_matches) - 1)]
+        raw = window[first.start() : last.end()].strip()
+    else:
+        raw = window.strip()
     return low, high, kind, raw or None
 
 

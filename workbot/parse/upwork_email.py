@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import email
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.header import decode_header, make_header
@@ -19,7 +20,15 @@ from .extract import (
 )
 from .htmltext import Segment, segments_from_html, segments_from_text
 
-PARSE_VERSION = 1
+PARSE_VERSION = 2
+DESCRIPTION_STOP = re.compile(
+    r"\b(?:View job details|You received this email|Unsubscribe|This email was sent)\b",
+    re.IGNORECASE,
+)
+
+
+def _clean_description(text: str) -> str:
+    return DESCRIPTION_STOP.split(text, maxsplit=1)[0].strip()
 
 
 @dataclass
@@ -122,7 +131,7 @@ def job_from_segment(
     if not lines:
         return None
 
-    body = " ".join(lines)
+    body = _clean_description(" ".join(lines))
     title = choose_title(lines)
     budget_min, budget_max, job_type, budget_raw = extract_budget(structured)
     posted_at, posted_source = extract_posted_at(structured, now=now or received_at)

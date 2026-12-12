@@ -76,7 +76,12 @@ class ImapAlertSource:
 
         if status != "OK":
             raise SourceError("IMAP search failed")
-        return list(data[0].split()) if data and data[0] else []
+
+        raw_uids = list(data[0].split()) if data and data[0] else []
+        if last_uid <= 0:
+            return raw_uids
+        # UID n:* always returns the highest UID even when nothing is newer.
+        return [uid for uid in raw_uids if uid.isdigit() and int(uid) > last_uid]
 
     def _fetch_one(self, connection: imaplib.IMAP4_SSL, uid: str) -> list[Job]:
         status, fetched = connection.uid("FETCH", uid, "(RFC822)")
