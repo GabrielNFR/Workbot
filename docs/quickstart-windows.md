@@ -43,6 +43,9 @@ In `profile.toml`, set your rates, core skills, dealbreakers and the optional
 Gmail: enable 2-Step Verification, then create an app password at
 <https://myaccount.google.com/apppasswords>. Copy the 16 characters.
 
+The Upwork side, including alert preferences and the Gmail filter, is covered in
+[setup-upwork-gmail.md](setup-upwork-gmail.md).
+
 Telegram: talk to [@BotFather](https://t.me/BotFather), send `/newbot`, keep the
 token, open the bot and press Start. Get your numeric id with
 [@userinfobot](https://t.me/userinfobot).

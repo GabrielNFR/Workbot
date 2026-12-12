@@ -15,6 +15,7 @@
 - Command reference (`docs/commands.md`) and feature list (`docs/features.md`).
 - Windows and Linux differences documented, with a systemd user unit template.
 - Separate Windows and Linux quickstarts, linked from the README.
+- Upwork and Gmail setup guide covering Freelancer Plus, alert preferences, the Gmail filter and the app password.
 - 101 offline tests.
 
 ## 0.1.0

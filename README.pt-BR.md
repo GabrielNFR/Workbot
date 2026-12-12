@@ -55,6 +55,8 @@ Escolha a sua plataforma e siga o guia passo a passo:
 
 Os dois guias seguem os mesmos quatro passos: copiar `config.toml` e `profile.toml`, definir os segredos, rodar `config-check` e `selftest`, e então `backfill`.
 
+Primeira vez no lado do Upwork? [docs/setup-upwork-gmail.md](docs/setup-upwork-gmail.md) mostra Freelancer Plus, preferências do alerta, filtro do Gmail, senha de app e o label que o WorkBot lê.
+
 A comparação entre plataformas (caminhos, autostart, sinais) está em [docs/platforms.md](docs/platforms.md).
 
 ## Idioma
@@ -146,6 +148,7 @@ docs/architecture.md  fluxos, contrato de dados, modos de falha
 docs/commands.md      referência completa do CLI
 docs/features.md      lista completa de features
 docs/platforms.md     Windows vs Linux
+docs/setup-upwork-gmail.md  alertas do Upwork e label do Gmail
 docs/quickstart-windows.md  passo a passo no Windows
 docs/quickstart-linux.md    passo a passo no Linux
 ```
