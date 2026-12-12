@@ -45,7 +45,7 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 | `stop` | Stop the daemon holding the lock |
 | `add` | Score a job you paste manually |
 | `status` | State, PID, counters and latest jobs |
-| `stats` | Counters and feedback as JSON |
+| `stats` | Database counters as JSON |
 | `reparse` | Reprocess stored raw e-mails |
 | `llm-models` | List zero-priced models on the provider |
 | `fake-run` | Offline demo over the fixture |
@@ -152,11 +152,11 @@ workbot add "https://www.upwork.com/jobs/~01abc" --text "Job description..."
 ### `status`
 
 Shows database path, daemon PID, bootstrap state, last poll, last UID, LLM
-failures, counters, feedback and the latest jobs.
+failures, counters, feedback counts and the latest jobs.
 
 ### `stats`
 
-Prints counters and feedback as JSON. Suitable for scripts or the portfolio
+Prints database counters as JSON. Suitable for scripts or the portfolio
 page.
 
 ### `llm-models`

@@ -47,7 +47,7 @@ perfil, fonte ou uso.
 | `stop` | Encerra o daemon que está com o lock |
 | `add` | Pontua uma vaga colada manualmente |
 | `status` | Estado, PID, contadores e últimas vagas |
-| `stats` | Contadores e feedback em JSON |
+| `stats` | Contadores do banco em JSON |
 | `reparse` | Reprocessa os e-mails crus guardados |
 | `llm-models` | Lista modelos de preço zero no provedor |
 | `fake-run` | Demo offline sobre o fixture |
@@ -154,11 +154,11 @@ workbot add "https://www.upwork.com/jobs/~01abc" --text "Descrição da vaga..."
 ### `status`
 
 Mostra caminho do banco, PID do daemon, estado de bootstrap, último poll, último
-UID, falhas de LLM, contadores, feedback e as últimas vagas.
+UID, falhas de LLM, contadores, contagem de feedback e as últimas vagas.
 
 ### `stats`
 
-Imprime contadores e feedback em JSON. Serve para scripts ou para a página de
+Imprime os contadores do banco em JSON. Serve para scripts ou para a página de
 portfólio.
 
 ### `llm-models`

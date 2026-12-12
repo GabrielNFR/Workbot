@@ -10,15 +10,17 @@ The bot **never touches Upwork**. It reads your mailbox, decides, stores and not
 
 ```
 alert e-mail -> IMAP -> parser -> dedupe (SQLite) -> rules -> LLM -> Telegram
-                                                        ^
-                                                  you: 👍 / 👎
+                                                                     |
+                                                           you: 👍 / 👎 -> feedback (SQLite)
 ```
+
+Feedback is stored and counted by `workbot status`; it does not change rules or scores automatically.
 
 ## The problem
 
 Job alerts arrive fast but raw: low budgets, clients with no history, stacks outside your profile, vague scope. Screening by hand costs Connects and attention, and native filters do not know what "good for you" means.
 
-WorkBot turns your requirements list into a deterministic gate plus an explainable score, with history and feedback to calibrate.
+WorkBot turns your requirements list into a deterministic gate plus an explainable score, with stored history and feedback you can inspect.
 
 ## How it works
 
@@ -27,7 +29,7 @@ WorkBot turns your requirements list into a deterministic gate plus an explainab
 3. **Rules**: hourly floor (compared with the **top** of the range), fixed floor, dealbreakers, core skills, verified payment, proposal cap. Cheap, deterministic, auditable.
 4. **LLM**: only what survives the rules is scored, in batches of 8. Chain: pinned free model, then the `openrouter/free` router, then the paid provider. The paid one only runs when the free ones fail objectively (429, timeout, invalid JSON). Score 0-100 with reasons, risks and an angle.
 5. **Dispatch**: 72 or more alerts, 55-71 goes to a digest, older than 12h goes to a digest, more than 3 in 10 minutes becomes one digest, cap of 6 per hour.
-6. **Feedback**: thumbs are stored in SQLite; `workbot stats` shows precision and suggests profile tweaks (nothing changes on its own).
+6. **Feedback**: thumbs are stored in SQLite and counted by `workbot status`; nothing changes on its own.
 
 ## Why these decisions
 
@@ -84,7 +86,8 @@ Commands are written as `workbot`. On Windows run `.\scripts\workbot.cmd <comman
 | `workbot reparse [--rescore]` | Reprocesses stored raw e-mails with the current parser; `--rescore` re-runs rules and LLM |
 | `workbot backfill` | Marks everything as seen (run once) |
 | `workbot add <url> --text "..."` | Scores a job you paste manually |
-| `workbot status` / `stats` | State, counters and feedback |
+| `workbot status` | State, PID, counters, feedback counts and latest jobs |
+| `workbot stats` | Database counters as JSON |
 | `workbot llm-models` | Lists zero-priced models on the provider |
 | `workbot fake-run` | Offline pipeline over the fixture, for CI/demo |
 

@@ -10,15 +10,17 @@ O robô **não acessa o Upwork**. Ele lê a sua caixa de e-mail, decide, armazen
 
 ```
 e-mail de alerta -> IMAP -> parser -> dedupe (SQLite) -> regras -> LLM -> Telegram
-                                                          ^
-                                                    você: 👍 / 👎
+                                                                          |
+                                                                você: 👍 / 👎 -> feedback (SQLite)
 ```
+
+O feedback é guardado e contado pelo `workbot status`; não altera regras nem scores sozinho.
 
 ## O problema
 
 Alertas de vaga chegam rápido, mas chegam crus: budget baixo, cliente sem histórico, stack fora do perfil, escopo vago. Triar à mão custa Connects e atenção. E os filtros nativos não sabem o que é "bom para você".
 
-O WorkBot transforma a sua lista de requisitos em um gate determinístico mais um score explicável, com histórico e feedback para calibrar.
+O WorkBot transforma a sua lista de requisitos em um gate determinístico mais um score explicável, com histórico e feedback guardados para você inspecionar.
 
 ## Como funciona
 
@@ -27,7 +29,7 @@ O WorkBot transforma a sua lista de requisitos em um gate determinístico mais u
 3. **Regras**: piso hourly (comparado com o **teto** da faixa), piso fixo, dealbreakers, skills core, pagamento verificado e teto de propostas. Barato, determinístico e auditável.
 4. **LLM**: só o que passou nas regras é pontuado, em lote de 8. Cadeia: modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O pago só entra quando os free falham objetivamente (429, timeout, JSON inválido). Score 0-100 com motivos, riscos e um ângulo de abordagem.
 5. **Dispatch**: 72 ou mais alerta, 55-71 entra em resumo, mais de 12h entra em resumo, mais de 3 em 10 minutos vira um resumo, teto de 6 por hora.
-6. **Feedback**: 👍/👎 ficam no SQLite; `workbot stats` mostra a precisão e sugere ajuste de perfil (nada muda sozinho).
+6. **Feedback**: 👍/👎 são guardados no SQLite e contados pelo `workbot status`; nada muda sozinho.
 
 ## Por que essas decisões
 
@@ -84,7 +86,8 @@ Os comandos estão escritos como `workbot`. No Windows, rode `.\scripts\workbot.
 | `workbot reparse [--rescore]` | Reprocessa os e-mails crus guardados com o parser atual; `--rescore` refaz regras e LLM |
 | `workbot backfill` | Marca tudo como visto (use uma vez) |
 | `workbot add <url> --text "..."` | Pontua uma vaga colada manualmente |
-| `workbot status` / `stats` | Estado, contadores e feedback |
+| `workbot status` | Estado, PID, contadores, contagem de feedback e últimas vagas |
+| `workbot stats` | Contadores do banco em JSON |
 | `workbot llm-models` | Lista modelos com preço zero no provedor |
 | `workbot fake-run` | Pipeline offline sobre a fixture, para CI/demo |
 
