@@ -187,11 +187,15 @@ More detail on flows, data contract and failure modes in [docs/architecture.md](
 
 ## Roadmap
 
-- [ ] Capture and map the real alert e-mail layout (real fixtures)
-- [ ] WhatsApp Cloud API adapter (Telegram is the first channel)
-- [ ] Optional daily digest and weekly precision report
-- [ ] Webhook/RSS source for any feed provider
-- [ ] Portfolio page with anonymized history
+Done:
+- [x] **Capture and map the real alert e-mail layout.** Two redacted alerts live in `tests/fixtures/emails/`; client rating, budgets split across lines and footer cleanup are covered by tests.
+
+Next:
+- [ ] **`reparse` command.** Reprocess the raw e-mails already stored in SQLite after a parser change, without downloading them again.
+- [ ] **WhatsApp Cloud API adapter.** Same `Notifier` interface as Telegram, with an approved template, 24-hour window handling and per-message cost. Needs a Meta app and a number.
+- [ ] **Daily digest and weekly precision report.** One optional message per day with the day's matches, plus a weekly count of alerts, thumbs up and false positives.
+- [ ] **Webhook/RSS source.** A second `Source` adapter so a paid feed or webhook can replace IMAP without touching rules, scoring or delivery.
+- [ ] **Portfolio page with anonymized history.** Static page generated from the database with counts, score distribution and outcomes, with client names and job URLs removed.
 
 ## License
 

@@ -187,11 +187,15 @@ Mais detalhes de fluxo, contrato de dados e modos de falha em [docs/architecture
 
 ## Roadmap
 
-- [ ] Capturar e mapear o layout real do e-mail de alerta (fixtures reais)
-- [ ] Adapter WhatsApp Cloud API (o Telegram é o canal inicial)
-- [ ] Resumo diário opcional e relatório semanal de precisão
-- [ ] Fonte via webhook/RSS para qualquer provedor de feed
-- [ ] Página de portfólio com o histórico anonimizado
+Feito:
+- [x] **Mapear o layout real do e-mail de alerta.** Dois alertas redigidos estão em `tests/fixtures/emails/`; rating do cliente, budget em várias linhas e limpeza do rodapé estão cobertos por testes.
+
+Próximos:
+- [ ] **Comando `reparse`.** Reprocessar os e-mails crus já guardados no SQLite depois de mudar o parser, sem baixar de novo.
+- [ ] **Adapter WhatsApp Cloud API.** Mesma interface `Notifier` do Telegram, com template aprovado, janela de 24 horas e custo por mensagem. Exige app Meta e um número.
+- [ ] **Resumo diário e relatório semanal de precisão.** Uma mensagem opcional por dia com os matches do dia, mais um balanço semanal de alertas, 👍 e falsos positivos.
+- [ ] **Fonte via webhook/RSS.** Um segundo adapter de `Source` para um feed pago ou webhook substituir o IMAP sem tocar em regras, score ou entrega.
+- [ ] **Página de portfólio com histórico anonimizado.** Página estática gerada do banco com contagens, distribuição de scores e resultados, sem nomes de cliente nem URLs de vaga.
 
 ## Licença
 
