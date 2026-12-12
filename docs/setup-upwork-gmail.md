@@ -167,6 +167,23 @@ burst of old jobs. `run` processes the next e-mail. When it works, set
 | App password page unavailable | 2-Step Verification off, Advanced Protection, managed account |
 | Bot sees other Upwork mail | Expected: the filter is broad. The parser ignores e-mails without job links |
 
+## Upwork help and general troubleshooting
+
+WorkBot can only act after the e-mail arrives. For account, billing, proposals
+or alerts that Upwork never generated, use Upwork's own documentation:
+
+- [Upwork Help Center](https://support.upwork.com/hc/en-us)
+- [How to get instant job alerts](https://support.upwork.com/hc/en-us/articles/36001273797907-How-to-get-instant-job-alerts)
+- [What is Freelancer Plus](https://support.upwork.com/hc/en-us/articles/211062888-Freelancer-Plus)
+- [How to change email and notification settings](https://support.upwork.com/hc/en-us/articles/211067708-How-to-change-your-Upwork-email-and-notification-settings)
+- [How the job digest email works](https://support.upwork.com/hc/en-us/articles/219801168-How-the-Upwork-job-digest-email-works)
+- [About Connects: costs, uses and expiration](https://support.upwork.com/hc/en-us/articles/211062898-About-Connects-costs-uses-balances-and-expiration)
+- [Use bots and other automation properly](https://support.upwork.com/hc/en-us/articles/43342677368467-Use-bots-and-other-automation-properly)
+
+If the **Job alerts** tab stays empty after you meet the requirements, the issue
+is on Upwork's side: plan status, proposal history or their alert engine. Open
+a support ticket with the membership page and the empty Job alerts tab.
+
 ## Security notes
 
 - Never commit `config.toml`, `profile.toml` or the app password.
