@@ -14,6 +14,7 @@
 - `workbot reparse` reprocesses stored raw e-mails with the current parser; `--rescore` re-runs rules and LLM without notifying.
 - Command reference (`docs/commands.md`) and feature list (`docs/features.md`).
 - Windows and Linux differences documented, with a systemd user unit template.
+- Separate Windows and Linux quickstarts, linked from the README.
 - 101 offline tests.
 
 ## 0.1.0 - in progress

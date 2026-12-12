@@ -1,14 +1,18 @@
 # Commands
 
-Complete CLI reference. Run from the project root. On Windows, prefix with
-`.\scripts\workbot.cmd` so the launcher can load secrets and the CA bundle:
+Complete CLI reference. Run every command from the project root.
+
+| Platform | Prefix |
+|---|---|
+| Windows | `.\scripts\workbot.cmd` |
+| Linux | `python3 -m workbot` |
+
+Every example below uses `workbot` as a placeholder for that prefix. On
+Windows the launcher also loads secrets and the CA bundle:
 
 ```powershell
 .\scripts\workbot.cmd selftest
 ```
-
-Plain `python -m workbot <command>` works when the right interpreter is on PATH
-and the environment variables are already in the process.
 
 Windows and Linux differ in launcher, autostart, secret persistence and how a
 process is stopped. The complete comparison is in [platforms.md](platforms.md).
@@ -49,7 +53,7 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 ### `version`
 
 ```bash
-python -m workbot version
+workbot version
 ```
 
 ### `config-check`
@@ -57,8 +61,8 @@ python -m workbot version
 Validates both TOML files. With `--imap`, also requires IMAP user and app password.
 
 ```bash
-python -m workbot config-check
-python -m workbot config-check --imap
+workbot config-check
+workbot config-check --imap
 ```
 
 ### `selftest`
@@ -76,8 +80,8 @@ Parses one `.eml` and prints every field the pipeline would see. No database
 write, no notification.
 
 ```bash
-python -m workbot inspect-mail samples/alerta.eml
-python -m workbot inspect-mail samples/alerta.eml --json
+workbot inspect-mail samples/alerta.eml
+workbot inspect-mail samples/alerta.eml --json
 ```
 
 Use `--json` to diff two layouts or to attach an example to a bug report.
@@ -93,9 +97,9 @@ their stored score, so the database does not keep a score for a job that no
 longer passes the rules.
 
 ```bash
-python -m workbot reparse
-python -m workbot reparse --limit 10
-python -m workbot reparse --rescore
+workbot reparse
+workbot reparse --limit 10
+workbot reparse --rescore
 ```
 
 ## Running the pipeline
@@ -127,7 +131,7 @@ Reads `daemon.pid`, sends SIGTERM, confirms the lock is free and reports the
 PID. With no daemon running it prints `no daemon running` and exits 0.
 
 ```bash
-python -m workbot stop
+workbot stop
 ```
 
 ## Manual intake
@@ -138,7 +142,7 @@ Creates a job from the URL and description, runs the same gate and score, and
 dispatches it. Useful when a job arrives outside the alert e-mail.
 
 ```bash
-python -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Job description..."
+workbot add "https://www.upwork.com/jobs/~01abc" --text "Job description..."
 ```
 
 ## Inspection and data

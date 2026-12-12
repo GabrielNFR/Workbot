@@ -118,7 +118,9 @@ Job states: `new`, `seen`, `rejected`, `notified`, `held`, `digested`, `skipped`
 
 Windows and Linux share the same pipeline, database, rules, scoring, delivery
 and tests. The launcher, autostart, secret persistence, stop signal and CA
-bundle handling differ; the complete comparison is in [platforms.md](platforms.md).
+bundle handling differ; the complete comparison is in [platforms.md](platforms.md)
+and the step-by-step guides are [Windows](quickstart-windows.md) and
+[Linux](quickstart-linux.md).
 
 ## Quality and security
 

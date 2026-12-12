@@ -44,53 +44,16 @@ WorkBot turns your requirements list into a deterministic gate plus an explainab
 
 ## Setup
 
-```bash
-git clone https://github.com/GabrielNFR/Workbot.git workbot && cd workbot
+Pick your platform and follow the step-by-step guide:
 
-# 1. config and profile
-cp config.example.toml config.toml
-cp profile.example.toml profile.toml
-# edit both (the profile is your requirements list)
+| Platform | Step-by-step | Daily command |
+|---|---|---|
+| Windows | [quickstart-windows.md](docs/quickstart-windows.md) | `.\scripts\workbot.cmd <command>` |
+| Linux | [quickstart-linux.md](docs/quickstart-linux.md) | `python3 -m workbot <command>` |
 
-# 2. secrets (never in a versioned file)
-setx WORKBOT_IMAP_PASSWORD "xxxx xxxx xxxx xxxx"
-setx WORKBOT_TELEGRAM_TOKEN "123456:ABC..."
-setx OPENROUTER_API_KEY "sk-or-..."
-setx DEEPSEEK_API_KEY "sk-..."
-# open a new terminal so the variables are visible
+Both guides follow the same four steps: copy `config.toml` and `profile.toml`, set the secrets, run `config-check` and `selftest`, then `backfill`.
 
-# 3. validate
-python -m workbot config-check
-python -m workbot selftest
-
-# 4. first read: mark existing mail as seen, no notifications
-python -m workbot backfill
-
-# 5. single cycle (dry-run by default: prints instead of sending)
-python -m workbot run
-
-# 6. when you trust it: set dry_run = false in the config, then
-python -m workbot daemon
-```
-
-On Windows, use the launcher instead of calling Python directly. It reads secrets and the CA bundle from your user registry and picks the available interpreter:
-
-```powershell
-.\scripts\workbot.cmd selftest
-.\scripts\workbot.cmd daemon
-```
-
-Autostart at login, no admin and no Task Scheduler (per-user Startup folder):
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1
-```
-
-The script writes `WorkBot.vbs` into `%APPDATA%\...\Startup`, which starts the daemon hidden. Remove it with `uninstall-autostart.ps1`. On machines where Task Scheduler works, `install-task.ps1` is the alternative with automatic restart on failure.
-
-The launcher sets `SSL_CERT_FILE` when it finds a local bundle (msys or Git). With the official python.org build this is usually unnecessary.
-
-To restart the daemon: `.\scripts\workbot.cmd stop` and then start the Startup entry again (or log off and on). A lock file prevents a second daemon from polling the same mailbox; `stop` reads the PID written next to the lock and ends that process. The log records `daemon started (version=..., pid=...)` so you can confirm which build is running.
+The platform comparison (paths, autostart, signals) is in [docs/platforms.md](docs/platforms.md).
 
 ## Language
 
@@ -104,6 +67,8 @@ language = "en"   # or "pt-BR"
 `--lang` and `WORKBOT_LANG` override it for one run. The setting covers Telegram cards, CLI output, manual commands and rule reasons. Logs stay in English. Reasons already stored in SQLite keep the language they were written in.
 
 ## Usage
+
+Commands are written as `workbot`. On Windows run `.\scripts\workbot.cmd <command>` from the project root; on Linux run `python3 -m workbot <command>`.
 
 | Command | What it does |
 |---|---|
@@ -179,6 +144,8 @@ docs/architecture.md  flows, data contract, failure modes
 docs/commands.md      full CLI reference
 docs/features.md      complete feature list
 docs/platforms.md     Windows vs Linux
+docs/quickstart-windows.md  step-by-step on Windows
+docs/quickstart-linux.md    step-by-step on Linux
 ```
 
 More detail in [architecture](docs/architecture.md), [commands](docs/commands.md), [features](docs/features.md) and [platforms](docs/platforms.md).

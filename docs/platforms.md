@@ -1,5 +1,8 @@
 # Windows and Linux
 
+Step-by-step guides: [Windows quickstart](quickstart-windows.md) and
+[Linux quickstart](quickstart-linux.md).
+
 WorkBot is pure Python and runs on both. The differences are operational, not
 behavioral: how the daemon starts, where files live, how secrets are set and
 how the process is stopped.
