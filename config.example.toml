@@ -31,14 +31,8 @@ max_jobs_per_call = 8
 timeout_s = 45
 
 # Free provider first: a paid call only happens when the free ones fail.
-[[llm.providers]]
-name = "openrouter-free"
-base_url = "https://openrouter.ai/api/v1"
-# List current free ids with: python -m workbot llm-models
-model = "COLOQUE_AQUI_O_ID_FREE"
-api_key_env = "OPENROUTER_API_KEY"
-
-# Second free attempt: OpenRouter picks another free model when the first fails.
+# Run `python -m workbot llm-models` to list free ids. Pin one here for stable
+# scores, or keep the router below to let OpenRouter choose.
 [[llm.providers]]
 name = "openrouter-router"
 base_url = "https://openrouter.ai/api/v1"

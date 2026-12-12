@@ -137,7 +137,7 @@ chmod 700 .workbot
 Windows PowerShell:
 
 ```powershell
-cd C:\Users\pc\WorkBot
+cd $env:USERPROFILE\WorkBot
 .\scripts\workbot.cmd selftest
 .\scripts\workbot.cmd reparse --rescore
 ```

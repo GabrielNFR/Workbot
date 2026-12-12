@@ -1,5 +1,7 @@
 # WorkBot
 
+[![CI](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml)
+
 [English](README.md) | [Português](README.pt-BR.md)
 
 Filtro pessoal de vagas do Upwork: lê os alertas por e-mail, aplica as suas regras, pontua o que sobrou com um LLM e manda no Telegram só o que vale gastar Connects, com link direto e um botão de feedback.

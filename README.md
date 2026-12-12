@@ -1,5 +1,7 @@
 # WorkBot
 
+[![CI](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml)
+
 [English](README.md) | [Português](README.pt-BR.md)
 
 A personal Upwork job filter: it reads job alert e-mails, applies your rules, scores the survivors with an LLM and pushes only the ones worth spending Connects on to Telegram, with a direct link and a feedback button.

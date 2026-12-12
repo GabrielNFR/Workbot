@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - in progress
+## 0.2.0
 
 - LLM chain with a pinned free model, the `openrouter/free` router and a paid provider as the last resort. The score records which provider answered.
 - Profile gained `summary` (level and proof). The prompt penalizes jobs far above the declared level.
@@ -17,7 +17,7 @@
 - Separate Windows and Linux quickstarts, linked from the README.
 - 101 offline tests.
 
-## 0.1.0 - in progress
+## 0.1.0
 
 First core version, validated offline.
 

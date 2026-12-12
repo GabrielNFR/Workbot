@@ -13,7 +13,7 @@ From zero to a running daemon on Windows 10/11. Every command runs in
 ## 2. Get the project and create the configs
 
 ```powershell
-cd C:\Users\pc
+cd $env:USERPROFILE
 git clone https://github.com/GabrielNFR/Workbot.git WorkBot
 cd WorkBot
 Copy-Item config.example.toml config.toml
@@ -126,7 +126,7 @@ log off and on. Do not start a second `daemon`: the lock refuses it.
 
 | Path | Content |
 |---|---|
-| `C:\Users\pc\WorkBot` | project |
+| `%USERPROFILE%\WorkBot` | project |
 | `.workbot\workbot.db` | SQLite database |
 | `.workbot\workbot.log` | log |
 | `.workbot\daemon.pid` | running daemon PID |
