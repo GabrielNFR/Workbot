@@ -114,6 +114,18 @@ Job states: `new`, `seen`, `rejected`, `notified`, `held`, `digested`, `skipped`
 - Rotating log with a start marker (version and PID).
 - `selftest` for database, IMAP, Telegram and LLM.
 
+## Feedback report
+
+- 👍/👎 buttons on individual alert cards; the latest vote per job wins.
+- `workbot feedback` prints rated jobs, precision among rated alerts, average
+  score per signal, score bands and the recent 👎 jobs.
+- `workbot feedback --json` exposes the same data for scripts and the future
+  portfolio page.
+- Descriptive only: no profile suggestions, no threshold changes, no automatic
+  writes.
+- Only individual alerts have buttons. Digests, held and skipped jobs are not
+  rated, so precision refers to rated alerts, not to the whole feed.
+
 ## Platforms
 
 Windows and Linux share the same pipeline, database, rules, scoring, delivery
@@ -124,7 +136,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 101 offline tests, no network in the suite.
+- 111 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

@@ -14,7 +14,7 @@ alert e-mail -> IMAP -> parser -> dedupe (SQLite) -> rules -> LLM -> Telegram
                                                            you: 👍 / 👎 -> feedback (SQLite)
 ```
 
-Feedback is stored and counted by `workbot status`; it does not change rules or scores automatically.
+Feedback is stored as the latest vote per job. `workbot status` counts it and `workbot feedback` shows counts, precision and recent 👎 jobs; nothing changes rules or scores automatically.
 
 ## The problem
 
@@ -29,7 +29,7 @@ WorkBot turns your requirements list into a deterministic gate plus an explainab
 3. **Rules**: hourly floor (compared with the **top** of the range), fixed floor, dealbreakers, core skills, verified payment, proposal cap. Cheap, deterministic, auditable.
 4. **LLM**: only what survives the rules is scored, in batches of 8. Chain: pinned free model, then the `openrouter/free` router, then the paid provider. The paid one only runs when the free ones fail objectively (429, timeout, invalid JSON). Score 0-100 with reasons, risks and an angle.
 5. **Dispatch**: 72 or more alerts, 55-71 goes to a digest, older than 12h goes to a digest, more than 3 in 10 minutes becomes one digest, cap of 6 per hour.
-6. **Feedback**: thumbs are stored in SQLite and counted by `workbot status`; nothing changes on its own.
+6. **Feedback**: thumbs are stored as the latest vote per job and shown by `workbot status` and `workbot feedback`; nothing changes on its own.
 
 ## Why these decisions
 
@@ -88,6 +88,7 @@ Commands are written as `workbot`. On Windows run `.\scripts\workbot.cmd <comman
 | `workbot add <url> --text "..."` | Scores a job you paste manually |
 | `workbot status` | State, PID, counters, feedback counts and latest jobs |
 | `workbot stats` | Database counters as JSON |
+| `workbot feedback [--days N]` | Feedback counts, precision, score bands and recent 👎 jobs |
 | `workbot llm-models` | Lists zero-priced models on the provider |
 | `workbot fake-run` | Offline pipeline over the fixture, for CI/demo |
 
@@ -129,7 +130,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 101 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 111 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

@@ -20,6 +20,7 @@ from .config import (
     resolve_secret,
 )
 from .daemon import run_forever
+from .feedback import feedback_report
 from .i18n import set_language, t
 from .logging_setup import setup_logging
 from .lockfile import AlreadyRunning, InstanceLock, read_pid
@@ -98,6 +99,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("status", parents=[common], help="bot state")
     subparsers.add_parser("stats", parents=[common], help="database counters")
+    feedback_parser = subparsers.add_parser(
+        "feedback", parents=[common], help="feedback counts and recent 👎 jobs"
+    )
+    feedback_parser.add_argument(
+        "--days", type=int, default=0, help="only feedback from the last N days"
+    )
+    feedback_parser.add_argument(
+        "--json", action="store_true", help="print the report as JSON"
+    )
     subparsers.add_parser("stop", parents=[common], help="stop the running daemon")
     reparse_parser = subparsers.add_parser(
         "reparse",
@@ -348,6 +358,68 @@ def cmd_reparse(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_feedback(args: argparse.Namespace) -> int:
+    if args.days < 0:
+        print(t("cli.feedback_days_invalid"), file=sys.stderr)
+        return 2
+
+    settings = _load_app(args)
+    store = Store(settings.db_path)
+    try:
+        report = feedback_report(store, days=args.days or None)
+    finally:
+        store.close()
+
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if report.total == 0:
+        print(t("cli.feedback_none"))
+        return 0
+
+    def _score(value: float | None) -> str:
+        return "n/a" if value is None else f"{value:.0f}"
+
+    precision = (
+        f"{report.precision * 100:.0f}" if report.precision is not None else "n/a"
+    )
+    print(
+        t(
+            "cli.feedback_summary",
+            total=report.total,
+            up=report.up,
+            down=report.down,
+            precision=precision,
+        )
+    )
+    print(
+        t(
+            "cli.feedback_scores",
+            up=_score(report.score_up),
+            down=_score(report.score_down),
+        )
+    )
+
+    bands = [
+        (label, counts)
+        for label, counts in report.bands.items()
+        if counts["up"] or counts["down"]
+    ]
+    if bands:
+        print(t("cli.feedback_bands"))
+        for label, counts in bands:
+            print(f"  {label:<8}: {counts['up']} 👍, {counts['down']} 👎")
+
+    if report.bad_jobs:
+        print(t("cli.feedback_bad"))
+        for item in report.bad_jobs:
+            score = "-" if item["score"] is None else f"{item['score']:.0f}"
+            print(f"  [{score}] {item['title'][:70]} -> {item['url']}")
+
+    print(t("cli.feedback_note"))
+    return 0
+
+
 def cmd_stop(args: argparse.Namespace) -> int:
     settings = _load_app(args)
     lock_path = settings.data_dir / "daemon.lock"
@@ -560,6 +632,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_status(args)
         if args.command == "stop":
             return cmd_stop(args)
+        if args.command == "feedback":
+            return cmd_feedback(args)
         if args.command == "reparse":
             return cmd_reparse(args)
         if args.command == "stats":

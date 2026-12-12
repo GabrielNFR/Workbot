@@ -14,7 +14,7 @@ e-mail de alerta -> IMAP -> parser -> dedupe (SQLite) -> regras -> LLM -> Telegr
                                                                 você: 👍 / 👎 -> feedback (SQLite)
 ```
 
-O feedback é guardado e contado pelo `workbot status`; não altera regras nem scores sozinho.
+O feedback é guardado como o último voto por vaga. O `workbot status` conta e o `workbot feedback` mostra contagens, precisão e vagas 👎 recentes; nada altera regras ou scores automaticamente.
 
 ## O problema
 
@@ -29,7 +29,7 @@ O WorkBot transforma a sua lista de requisitos em um gate determinístico mais u
 3. **Regras**: piso hourly (comparado com o **teto** da faixa), piso fixo, dealbreakers, skills core, pagamento verificado e teto de propostas. Barato, determinístico e auditável.
 4. **LLM**: só o que passou nas regras é pontuado, em lote de 8. Cadeia: modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O pago só entra quando os free falham objetivamente (429, timeout, JSON inválido). Score 0-100 com motivos, riscos e um ângulo de abordagem.
 5. **Dispatch**: 72 ou mais alerta, 55-71 entra em resumo, mais de 12h entra em resumo, mais de 3 em 10 minutos vira um resumo, teto de 6 por hora.
-6. **Feedback**: 👍/👎 são guardados no SQLite e contados pelo `workbot status`; nada muda sozinho.
+6. **Feedback**: 👍/👎 são guardados como o último voto por vaga e aparecem no `workbot status` e no `workbot feedback`; nada muda sozinho.
 
 ## Por que essas decisões
 
@@ -88,6 +88,7 @@ Os comandos estão escritos como `workbot`. No Windows, rode `.\scripts\workbot.
 | `workbot add <url> --text "..."` | Pontua uma vaga colada manualmente |
 | `workbot status` | Estado, PID, contadores, contagem de feedback e últimas vagas |
 | `workbot stats` | Contadores do banco em JSON |
+| `workbot feedback [--days N]` | Contagens, precisão, faixas de score e vagas 👎 recentes |
 | `workbot llm-models` | Lista modelos com preço zero no provedor |
 | `workbot fake-run` | Pipeline offline sobre a fixture, para CI/demo |
 
@@ -129,7 +130,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 101 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 111 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

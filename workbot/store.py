@@ -344,7 +344,9 @@ class Store:
     # -- feedback ----------------------------------------------------------
 
     def add_feedback(self, url: str, signal: str) -> None:
+        """Store the latest vote for a job; a new vote replaces the old one."""
         with self._conn:
+            self._conn.execute("DELETE FROM feedback WHERE url = ?", (url,))
             self._conn.execute(
                 "INSERT INTO feedback(url, signal, created_at) VALUES(?, ?, ?)",
                 (url, signal, to_iso(utcnow())),
@@ -355,6 +357,23 @@ class Store:
             "SELECT signal, COUNT(*) AS total FROM feedback GROUP BY signal"
         ).fetchall()
         return {row["signal"]: int(row["total"]) for row in rows}
+
+    def feedback_jobs(self, since: str | None = None) -> list[sqlite3.Row]:
+        """Latest feedback per job, joined with its score."""
+        query = """
+            SELECT j.*, s.score AS score, f.signal AS signal,
+                   f.created_at AS feedback_at
+            FROM feedback f
+            JOIN jobs j ON j.url = f.url
+            LEFT JOIN scores s ON s.url = j.url
+            WHERE f.id IN (SELECT MAX(id) FROM feedback GROUP BY url)
+        """
+        params: tuple[str, ...] = ()
+        if since:
+            query += " AND f.created_at >= ?"
+            params = (since,)
+        query += " ORDER BY f.created_at ASC"
+        return list(self._conn.execute(query, params))
 
     def stats(self) -> dict[str, int]:
         def scalar(query: str) -> int:

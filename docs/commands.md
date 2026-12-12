@@ -46,6 +46,7 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 | `add` | Score a job you paste manually |
 | `status` | State, PID, counters and latest jobs |
 | `stats` | Database counters as JSON |
+| `feedback` | Feedback counts, precision, score bands and recent 👎 jobs |
 | `reparse` | Reprocess stored raw e-mails |
 | `llm-models` | List zero-priced models on the provider |
 | `fake-run` | Offline demo over the fixture |
@@ -158,6 +159,21 @@ failures, counters, feedback counts and the latest jobs.
 
 Prints database counters as JSON. Suitable for scripts or the portfolio
 page.
+
+### `feedback [--days N] [--json]`
+
+Shows the feedback report: rated jobs, 👍/👎, precision among rated alerts,
+average score per signal, score bands and the recent 👎 jobs. It is
+descriptive; it does not suggest profile changes and does not write any file.
+
+```bash
+workbot feedback
+workbot feedback --days 30
+workbot feedback --json
+```
+
+`--days 0` (default) uses all feedback. Only individual alerts have feedback
+buttons; digest messages do not.
 
 ### `llm-models`
 

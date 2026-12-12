@@ -48,6 +48,7 @@ perfil, fonte ou uso.
 | `add` | Pontua uma vaga colada manualmente |
 | `status` | Estado, PID, contadores e últimas vagas |
 | `stats` | Contadores do banco em JSON |
+| `feedback` | Contagens, precisão, faixas de score e vagas 👎 recentes |
 | `reparse` | Reprocessa os e-mails crus guardados |
 | `llm-models` | Lista modelos de preço zero no provedor |
 | `fake-run` | Demo offline sobre o fixture |
@@ -160,6 +161,21 @@ UID, falhas de LLM, contadores, contagem de feedback e as últimas vagas.
 
 Imprime os contadores do banco em JSON. Serve para scripts ou para a página de
 portfólio.
+
+### `feedback [--days N] [--json]`
+
+Mostra o relatório de feedback: vagas avaliadas, 👍/👎, precisão entre alertas
+avaliados, score médio por sinal, faixas de score e as vagas 👎 recentes. É
+descritivo; não sugere mudança de perfil e não grava arquivo nenhum.
+
+```bash
+workbot feedback
+workbot feedback --days 30
+workbot feedback --json
+```
+
+`--days 0` (padrão) usa todo o feedback. Só alertas individuais têm botões de
+feedback; mensagens de resumo não têm.
 
 ### `llm-models`
 

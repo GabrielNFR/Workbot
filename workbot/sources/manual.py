@@ -111,15 +111,27 @@ class TelegramCommands:
     def _handle_callback(self, callback: dict[str, Any]) -> None:
         callback_id = str(callback.get("id") or "")
         data = str(callback.get("data") or "")
-        if data.startswith("fb:up:") or data.startswith("fb:down:"):
-            _, signal, url = data.split(":", 2)
-            self.store.add_feedback(url, "up" if signal == "up" else "down")
-            try:
-                self.client.answer_callback(
-                    callback_id, self._t("manual.feedback_ack")
-                )
-            except Exception as exc:  # pragma: no cover - best effort
-                LOGGER.debug("telegram: answerCallback failed: %s", exc)
+        message = callback.get("message") or {}
+        chat_id = int((message.get("chat") or {}).get("id", 0))
+
+        if self.settings.telegram and not self.settings.telegram.allowed(chat_id):
+            LOGGER.warning("telegram: unauthorized callback chat %s", chat_id)
+            return
+        if not (data.startswith("fb:up:") or data.startswith("fb:down:")):
+            return
+
+        parts = data.split(":", 2)
+        if len(parts) != 3:
+            return
+        _, signal, url = parts
+        if signal not in ("up", "down") or self.store.get_job(url) is None:
+            return
+
+        self.store.add_feedback(url, signal)
+        try:
+            self.client.answer_callback(callback_id, self._t("manual.feedback_ack"))
+        except Exception as exc:  # pragma: no cover - best effort
+            LOGGER.debug("telegram: answerCallback failed: %s", exc)
 
     def _status_text(self) -> str:
         last_uid = self.store.kv_get("imap_last_uid") or "0"

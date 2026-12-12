@@ -17,7 +17,8 @@
 - Separate Windows and Linux quickstarts, linked from the README.
 - Upwork and Gmail setup guide covering Freelancer Plus, alert preferences, the Gmail filter and the app password.
 - Usage guides (setup, quickstarts, commands, platforms) also in Brazilian Portuguese; architecture and features stay English-only.
-- 101 offline tests.
+- Descriptive `workbot feedback` report (counts, precision, score bands and recent 👎); latest vote per job wins and callbacks are validated.
+- 111 offline tests.
 
 ## 0.1.0
 

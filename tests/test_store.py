@@ -59,8 +59,16 @@ class StoreTests(unittest.TestCase):
         self.store.record_notification(job.canonical_url, "telegram", "alert")
         self.assertTrue(self.store.already_notified(job.canonical_url, "alert"))
         self.assertFalse(self.store.already_notified(job.canonical_url, "digest"))
+        self.store.save_score(job.canonical_url, Score(score=80, verdict="apply"))
         self.store.add_feedback(job.canonical_url, "up")
-        self.assertEqual(self.store.feedback_summary(), {"up": 1})
+        self.store.add_feedback(job.canonical_url, "down")
+
+        self.assertEqual(self.store.feedback_summary(), {"down": 1})
+        rows = self.store.feedback_jobs()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["signal"], "down")
+        self.assertEqual(rows[0]["score"], 80)
+        self.assertEqual(rows[0]["title"], job.title)
 
 
 if __name__ == "__main__":
