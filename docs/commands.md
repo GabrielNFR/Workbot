@@ -10,6 +10,9 @@ Complete CLI reference. Run from the project root. On Windows, prefix with
 Plain `python -m workbot <command>` works when the right interpreter is on PATH
 and the environment variables are already in the process.
 
+Windows and Linux differ in launcher, autostart, secret persistence and how a
+process is stopped. The complete comparison is in [platforms.md](platforms.md).
+
 ## Global options
 
 | Option | Meaning |

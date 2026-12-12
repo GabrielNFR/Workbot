@@ -37,6 +37,7 @@ O WorkBot transforma a sua lista de requisitos em um gate determinístico mais u
 ## Requisitos
 
 - Python 3.11+ (testado em 3.12 e 3.13).
+- Windows ou Linux. Launcher, autostart e forma de parar diferem; veja [docs/platforms.md](docs/platforms.md).
 - Um e-mail com IMAP e senha de app (Gmail: 2FA mais senha de app).
 - Um bot no Telegram (via [@BotFather](https://t.me/BotFather)) e o seu `chat_id`.
 - Opcional: chave do OpenRouter (modelo grátis) e/ou DeepSeek (fallback pago).
@@ -177,9 +178,10 @@ scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, c
 docs/architecture.md  fluxos, contrato de dados, modos de falha
 docs/commands.md      referência completa do CLI
 docs/features.md      lista completa de features
+docs/platforms.md     Windows vs Linux
 ```
 
-Mais detalhes em [arquitetura](docs/architecture.md), [comandos](docs/commands.md) e [features](docs/features.md).
+Mais detalhes em [arquitetura](docs/architecture.md), [comandos](docs/commands.md), [features](docs/features.md) e [plataformas](docs/platforms.md).
 
 ## Limites e responsabilidade
 

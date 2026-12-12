@@ -114,6 +114,12 @@ Job states: `new`, `seen`, `rejected`, `notified`, `held`, `digested`, `skipped`
 - Rotating log with a start marker (version and PID).
 - `selftest` for database, IMAP, Telegram and LLM.
 
+## Platforms
+
+Windows and Linux share the same pipeline, database, rules, scoring, delivery
+and tests. The launcher, autostart, secret persistence, stop signal and CA
+bundle handling differ; the complete comparison is in [platforms.md](platforms.md).
+
 ## Quality and security
 
 - 101 offline tests, no network in the suite.

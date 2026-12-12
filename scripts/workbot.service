@@ -1,0 +1,16 @@
+[Unit]
+Description=WorkBot daemon
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/WorkBot
+ExecStart=/usr/bin/python3 -m workbot daemon
+Restart=on-failure
+RestartSec=30
+# Optional: chmod 600 a file with WORKBOT_IMAP_PASSWORD, WORKBOT_TELEGRAM_TOKEN,
+# OPENROUTER_API_KEY and DEEPSEEK_API_KEY, one per line.
+EnvironmentFile=-%h/.config/workbot/env
+
+[Install]
+WantedBy=default.target
