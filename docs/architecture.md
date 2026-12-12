@@ -71,7 +71,7 @@ IMAP is stateful: e-mails do not expire. On the next start everything is process
 | LLM 429/timeout/invalid JSON | next provider is tried; 3 failures switch to rules-only |
 | Telegram 429 | error recorded; next cycle tries again |
 | Database locked | WAL plus a single writer |
-| Two instances | `Message-ID` dedupe prevents duplicate alerts; a process lockfile is on the roadmap |
+| Two instances | an OS file lock prevents a second daemon; `workbot stop` ends the one holding it |
 
 ## Job states
 
@@ -90,6 +90,7 @@ new → rejected
 - **No quiet hours.** The user controls silence in Telegram itself; the system only caps volume.
 - **Digest instead of a flood.** More than 3 alerts in 10 minutes, or 6 in an hour, become one message.
 - **No secrets in files.** Keys live in environment variables only; CI fails if a secret pattern is committed.
+- **Single instance by OS lock.** The daemon locks `daemon.lock` and writes its PID to `daemon.pid`. A second start fails fast instead of double polling, and `workbot stop` uses the sidecar PID to end the process.
 - **One language switch, no gettext.** `workbot/i18n.py` loads two plain dictionaries (`en`, `pt-BR`) and every component receives the active language explicitly. The CLI sets it from config, `--lang` or `WORKBOT_LANG`. Logs stay English; reasons already stored keep the language they were written in.
 
 ## Windows runtime
@@ -97,8 +98,8 @@ new → rejected
 - `scripts/workbot.cmd` calls `workbot.ps1`, which hydrates `WORKBOT_IMAP_PASSWORD`, `WORKBOT_TELEGRAM_TOKEN`, `OPENROUTER_API_KEY` and `DEEPSEEK_API_KEY` from the user registry and sets `SSL_CERT_FILE` when it finds a local bundle (msys/Git). This removes the "open a new terminal after setx" trap.
 - Autostart: `install-autostart.ps1` writes a `.vbs` into the user's Startup folder. No admin, no Task Scheduler. `uninstall-autostart.ps1` removes it.
 - Alternative with restart on failure: `install-task.ps1`, when Task Scheduler allows creating the task.
-- Logs in `.workbot/workbot.log`, rotating, same format as the console.
-- The daemon has no lockfile: running `daemon` twice duplicates polling. `Message-ID` dedupe prevents duplicate alerts, but lockfile and `stop` are on the roadmap.
+- Logs in `.workbot/workbot.log`, rotating, same format as the console. Each start records `daemon started (version=..., pid=...)`.
+- A lock file prevents two daemons from polling the same mailbox. `workbot stop` reads `daemon.pid`, signals the process and confirms the lock is free.
 
 ## CI/CD
 

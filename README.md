@@ -89,6 +89,8 @@ The script writes `WorkBot.vbs` into `%APPDATA%\...\Startup`, which starts the d
 
 The launcher sets `SSL_CERT_FILE` when it finds a local bundle (msys or Git). With the official python.org build this is usually unnecessary.
 
+To restart the daemon: `.\scripts\workbot.cmd stop` and then start the Startup entry again (or log off and on). A lock file prevents a second daemon from polling the same mailbox; `stop` reads the PID written next to the lock and ends that process. The log records `daemon started (version=..., pid=...)` so you can confirm which build is running.
+
 ## Language
 
 Messages come in English or Brazilian Portuguese, set once in the config:
@@ -108,6 +110,7 @@ language = "en"   # or "pt-BR"
 | `workbot replay file.eml` | Runs the whole pipeline over one e-mail, no IMAP |
 | `workbot run` | One read cycle |
 | `workbot daemon` | Continuous loop + Telegram commands |
+| `workbot stop` | Stops the daemon holding the lock |
 | `workbot backfill` | Marks everything as seen (run once) |
 | `workbot add <url> --text "..."` | Scores a job you paste manually |
 | `workbot status` / `stats` | State, counters and feedback |
@@ -152,7 +155,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 85 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 94 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```
@@ -185,7 +188,6 @@ More detail on flows, data contract and failure modes in [docs/architecture.md](
 ## Roadmap
 
 - [ ] Capture and map the real alert e-mail layout (real fixtures)
-- [ ] Lockfile and `stop` command, to restart without duplicating the daemon
 - [ ] WhatsApp Cloud API adapter (Telegram is the first channel)
 - [ ] Optional daily digest and weekly precision report
 - [ ] Webhook/RSS source for any feed provider

@@ -89,6 +89,8 @@ O script cria `WorkBot.vbs` em `%APPDATA%\...\Startup`, que sobe o daemon oculto
 
 O launcher define `SSL_CERT_FILE` quando encontra um bundle local (msys ou Git). Com o Python oficial do python.org isso normalmente não é necessário.
 
+Para reiniciar o daemon: `.\scripts\workbot.cmd stop` e depois suba o atalho da pasta Startup de novo (ou faça logoff e login). Um arquivo de lock impede um segundo daemon de fazer polling na mesma caixa; o `stop` lê o PID gravado ao lado do lock e encerra o processo. O log registra `daemon started (version=..., pid=...)`, então dá para confirmar qual build está rodando.
+
 ## Idioma
 
 As mensagens saem em inglês ou português do Brasil, definido uma vez no config:
@@ -108,6 +110,7 @@ language = "pt-BR"   # ou "en"
 | `workbot replay arquivo.eml` | Roda o pipeline inteiro sobre um e-mail, sem IMAP |
 | `workbot run` | Um ciclo de leitura |
 | `workbot daemon` | Loop contínuo mais comandos do Telegram |
+| `workbot stop` | Encerra o daemon que está com o lock |
 | `workbot backfill` | Marca tudo como visto (use uma vez) |
 | `workbot add <url> --text "..."` | Pontua uma vaga colada manualmente |
 | `workbot status` / `stats` | Estado, contadores e feedback |
@@ -152,7 +155,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 85 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 94 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```
@@ -185,7 +188,6 @@ Mais detalhes de fluxo, contrato de dados e modos de falha em [docs/architecture
 ## Roadmap
 
 - [ ] Capturar e mapear o layout real do e-mail de alerta (fixtures reais)
-- [ ] Lockfile e comando `stop`, para reiniciar sem duplicar daemon
 - [ ] Adapter WhatsApp Cloud API (o Telegram é o canal inicial)
 - [ ] Resumo diário opcional e relatório semanal de precisão
 - [ ] Fonte via webhook/RSS para qualquer provedor de feed

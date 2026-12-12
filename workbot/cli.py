@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import sys
+import time
 from pathlib import Path
 
 from . import __version__
@@ -20,6 +22,7 @@ from .config import (
 from .daemon import run_forever
 from .i18n import set_language, t
 from .logging_setup import setup_logging
+from .lockfile import AlreadyRunning, InstanceLock, read_pid
 from .notify import build_notifier
 from .notify.console import ConsoleNotifier
 from .parse.upwork_email import parse_email
@@ -94,6 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("status", parents=[common], help="bot state")
     subparsers.add_parser("stats", parents=[common], help="database counters")
+    subparsers.add_parser("stop", parents=[common], help="stop the running daemon")
     subparsers.add_parser(
         "selftest", parents=[common], help="check config, database, IMAP, Telegram and LLM"
     )
@@ -237,8 +241,18 @@ def cmd_daemon(args: argparse.Namespace) -> int:
             client, store, settings, language=settings.language
         )
 
+    lock = InstanceLock(settings.data_dir / "daemon.lock")
+    try:
+        lock.acquire()
+    except AlreadyRunning as exc:
+        print(t("cli.daemon_running", pid=exc.pid or "?"), file=sys.stderr)
+        return 2
+
     print(t("cli.daemon_started", db=settings.db_path))
-    run_forever(pipeline, source, settings, commands=commands)
+    try:
+        run_forever(pipeline, source, settings, commands=commands)
+    finally:
+        lock.release()
     return 0
 
 
@@ -286,12 +300,53 @@ def _llm(settings: AppSettings, no_llm: bool) -> LlmClient:
     return LlmClient(settings.llm, language=settings.language)
 
 
+def cmd_stop(args: argparse.Namespace) -> int:
+    settings = _load_app(args)
+    lock_path = settings.data_dir / "daemon.lock"
+    pid_path = settings.data_dir / "daemon.pid"
+
+    probe = InstanceLock(lock_path)
+    try:
+        probe.acquire()
+    except AlreadyRunning:
+        pass
+    else:
+        probe.release()
+        print(t("cli.stop_none"))
+        return 0
+
+    pid = read_pid(pid_path)
+    if pid is None:
+        print(t("cli.stop_none"))
+        return 0
+
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError as exc:
+        print(t("cli.stop_failed", pid=pid, error=exc), file=sys.stderr)
+        return 2
+
+    time.sleep(0.5)
+    confirm = InstanceLock(lock_path)
+    try:
+        confirm.acquire()
+    except AlreadyRunning as exc:
+        print(t("cli.stop_failed", pid=pid, error=exc), file=sys.stderr)
+        return 2
+    else:
+        confirm.release()
+    print(t("cli.stop_done", pid=pid))
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     settings = _load_app(args)
     store = Store(settings.db_path)
     try:
         last_poll = store.kv_get("last_poll_at")
+        pid = read_pid(settings.data_dir / "daemon.pid")
         print(f"{t('cli.status_db'):<14}: {settings.db_path}")
+        print(f"{t('cli.status_pid'):<14}: {pid or '-'}")
         print(f"{t('cli.status_boot'):<14}: {store.kv_get('bootstrapped') or '-'}")
         print(f"{t('cli.status_poll'):<14}: {last_poll or t('cli.never')}")
         print(f"{t('cli.status_uid'):<14}: {store.kv_get('imap_last_uid') or '0'}")
@@ -455,6 +510,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_add(args)
         if args.command == "status":
             return cmd_status(args)
+        if args.command == "stop":
+            return cmd_stop(args)
         if args.command == "stats":
             settings = _load_app(args)
             store = Store(settings.db_path)
