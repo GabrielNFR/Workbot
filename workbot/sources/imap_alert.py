@@ -46,7 +46,8 @@ class ImapAlertSource:
                     raise SourceError(f"could not open folder {self.settings.mailbox}")
 
                 uids = self._search(connection, last_uid)
-                LOGGER.info("IMAP: %d new e-mail(s)", len(uids))
+                if uids:
+                    LOGGER.info("IMAP: %d new e-mail(s)", len(uids))
 
                 for raw_uid in uids:
                     uid = raw_uid.decode("ascii", errors="ignore")

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 from datetime import timedelta
 from typing import Any, Callable
 
+from . import __version__
 from .config import AppSettings
 from .i18n import t
 from .models import from_iso, to_iso, utcnow
@@ -46,6 +48,7 @@ def run_forever(
     sleep: Callable[[float], None] = time.sleep,
     max_cycles: int | None = None,
 ) -> None:
+    LOGGER.info("daemon started (version=%s, pid=%d)", __version__, os.getpid())
     cycles = 0
     try:
         while True:
