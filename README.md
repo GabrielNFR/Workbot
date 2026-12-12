@@ -171,6 +171,12 @@ More detail in [architecture](docs/architecture.md), [commands](docs/commands.md
 - [ ] **Daily digest and weekly precision report.** One optional message per day with the day's matches, plus a weekly count of alerts, thumbs up and false positives.
 - [ ] **Portfolio page with anonymized history.** Static page generated from the database with counts, score distribution and outcomes, with client names and job URLs removed.
 
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the local checks and scope, and
+[SECURITY.md](SECURITY.md) for private vulnerability reporting and secret
+handling. Both are in English.
+
 ## License
 
 MIT.

@@ -171,6 +171,12 @@ Mais detalhes em [arquitetura](docs/architecture.md) e [features](docs/features.
 - [ ] **Resumo diário e relatório semanal de precisão.** Uma mensagem opcional por dia com os matches do dia, mais um balanço semanal de alertas, 👍 e falsos positivos.
 - [ ] **Página de portfólio com histórico anonimizado.** Página estática gerada do banco com contagens, distribuição de scores e resultados, sem nomes de cliente nem URLs de vaga.
 
+## Contribuição e segurança
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) para os checks locais e o escopo, e
+[SECURITY.md](SECURITY.md) para relato privado de vulnerabilidade e manuseio de
+segredos. Os dois estão em inglês.
+
 ## Licença
 
 MIT.

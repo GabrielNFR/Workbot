@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Security policy and contributing guide.
+
 ## 1.0.0 - 2026-12-12
 
 First stable release.
@@ -10,6 +14,7 @@ First stable release.
 - Single-instance lockfile, `workbot stop` and the daemon start marker.
 - Bilingual runtime messages and usage guides (English and Brazilian Portuguese).
 - Windows launcher, Startup autostart and a Linux systemd unit.
+- Security policy and contributing guide.
 - 111 offline tests and CI on Ubuntu and Windows.
 
 ## 0.2.0
