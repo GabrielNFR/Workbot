@@ -1,5 +1,7 @@
 # Commands
 
+[English](commands.md) | [Português](commands.pt-BR.md)
+
 Complete CLI reference. Run every command from the project root.
 
 | Platform | Prefix |

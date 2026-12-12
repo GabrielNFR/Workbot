@@ -1,5 +1,7 @@
 # Upwork and Gmail setup
 
+[English](setup-upwork-gmail.md) | [Português](setup-upwork-gmail.pt-BR.md)
+
 How to make Upwork send job alerts to your Gmail and how to let WorkBot read
 them. Start after you have an active **Freelancer Plus** subscription.
 

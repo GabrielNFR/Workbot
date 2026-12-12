@@ -1,5 +1,7 @@
 # Windows and Linux
 
+[English](platforms.md) | [Português](platforms.pt-BR.md)
+
 Step-by-step guides: [Windows quickstart](quickstart-windows.md) and
 [Linux quickstart](quickstart-linux.md).
 

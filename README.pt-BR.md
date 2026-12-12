@@ -50,14 +50,14 @@ Escolha a sua plataforma e siga o guia passo a passo:
 
 | Plataforma | Guia | Comando do dia a dia |
 |---|---|---|
-| Windows | [quickstart-windows.md](docs/quickstart-windows.md) | `.\scripts\workbot.cmd <comando>` |
-| Linux | [quickstart-linux.md](docs/quickstart-linux.md) | `python3 -m workbot <comando>` |
+| Windows | [quickstart-windows.pt-BR.md](docs/quickstart-windows.pt-BR.md) | `.\scripts\workbot.cmd <comando>` |
+| Linux | [quickstart-linux.pt-BR.md](docs/quickstart-linux.pt-BR.md) | `python3 -m workbot <comando>` |
 
 Os dois guias seguem os mesmos quatro passos: copiar `config.toml` e `profile.toml`, definir os segredos, rodar `config-check` e `selftest`, e então `backfill`.
 
-Primeira vez no lado do Upwork? [docs/setup-upwork-gmail.md](docs/setup-upwork-gmail.md) mostra Freelancer Plus, preferências do alerta, filtro do Gmail, senha de app e o label que o WorkBot lê.
+Primeira vez no lado do Upwork? [docs/setup-upwork-gmail.pt-BR.md](docs/setup-upwork-gmail.pt-BR.md) mostra Freelancer Plus, preferências do alerta, filtro do Gmail, senha de app e o label que o WorkBot lê.
 
-A comparação entre plataformas (caminhos, autostart, sinais) está em [docs/platforms.md](docs/platforms.md).
+A comparação entre plataformas (caminhos, autostart, sinais) está em [docs/platforms.pt-BR.md](docs/platforms.pt-BR.md).
 
 ## Idioma
 
@@ -144,16 +144,16 @@ workbot/            núcleo (config, store, pipeline, dispatch, cli)
   notify/           telegram, console
 tests/              fixtures e testes offline
 scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, check_repo_hygiene
-docs/architecture.md  fluxos, contrato de dados, modos de falha
-docs/commands.md      referência completa do CLI
-docs/features.md      lista completa de features
-docs/platforms.md     Windows vs Linux
-docs/setup-upwork-gmail.md  alertas do Upwork e label do Gmail
-docs/quickstart-windows.md  passo a passo no Windows
-docs/quickstart-linux.md    passo a passo no Linux
+docs/architecture.md  fluxos, contrato de dados, modos de falha (inglês)
+docs/features.md      lista completa de features (inglês)
+docs/commands.pt-BR.md      referência completa do CLI
+docs/platforms.pt-BR.md     Windows vs Linux
+docs/setup-upwork-gmail.pt-BR.md  alertas do Upwork e label do Gmail
+docs/quickstart-windows.pt-BR.md  passo a passo no Windows
+docs/quickstart-linux.pt-BR.md    passo a passo no Linux
 ```
 
-Mais detalhes em [arquitetura](docs/architecture.md), [comandos](docs/commands.md), [features](docs/features.md) e [plataformas](docs/platforms.md).
+Mais detalhes em [arquitetura](docs/architecture.md) e [features](docs/features.md) (em inglês), [comandos](docs/commands.pt-BR.md), [plataformas](docs/platforms.pt-BR.md) e nos guias de [Windows](docs/quickstart-windows.pt-BR.md) e [Linux](docs/quickstart-linux.pt-BR.md).
 
 ## Limites e responsabilidade
 

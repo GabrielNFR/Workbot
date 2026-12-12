@@ -1,0 +1,214 @@
+# Comandos
+
+[English](commands.md) | [Português](commands.pt-BR.md)
+
+Referência completa do CLI. Rode todo comando a partir da raiz do projeto.
+
+| Plataforma | Prefixo |
+|---|---|
+| Windows | `.\scripts\workbot.cmd` |
+| Linux | `python3 -m workbot` |
+
+Todos os exemplos abaixo usam `workbot` como esse prefixo. No Windows, o
+launcher também carrega segredos e o bundle de certificados:
+
+```powershell
+.\scripts\workbot.cmd selftest
+```
+
+Windows e Linux diferem no launcher, no autostart, na persistência dos segredos
+e na forma de parar o processo. A comparação completa está em
+[platforms.pt-BR.md](platforms.pt-BR.md).
+
+## Opções globais
+
+| Opção | Significado |
+|---|---|
+| `--config CAMINHO` | Arquivo de config. Padrão: `config.toml` ou `WORKBOT_CONFIG` |
+| `--profile CAMINHO` | Perfil de requisitos. Padrão: `profile.toml` |
+| `--lang en\|pt-BR` | Sobrescreve `app.language` nesta execução |
+| `--help` | Ajuda do comando |
+
+Códigos de saída: `0` sucesso, `1` falha de execução, `2` erro de configuração,
+perfil, fonte ou uso.
+
+## Comandos
+
+| Comando | Para que serve |
+|---|---|
+| `version` | Imprime a versão |
+| `config-check` | Valida config e perfil |
+| `selftest` | Checa banco, IMAP, Telegram e LLM |
+| `inspect-mail` | Mostra o que o parser extrai de um `.eml` |
+| `replay` | Roda o pipeline sobre um `.eml` |
+| `run` | Um ciclo de leitura do IMAP |
+| `backfill` | Marca o e-mail existente como visto |
+| `daemon` | Loop contínuo de polling |
+| `stop` | Encerra o daemon que está com o lock |
+| `add` | Pontua uma vaga colada manualmente |
+| `status` | Estado, PID, contadores e últimas vagas |
+| `stats` | Contadores e feedback em JSON |
+| `reparse` | Reprocessa os e-mails crus guardados |
+| `llm-models` | Lista modelos de preço zero no provedor |
+| `fake-run` | Demo offline sobre o fixture |
+
+## Configuração e checagens
+
+### `version`
+
+```bash
+workbot version
+```
+
+### `config-check`
+
+Valida os dois arquivos TOML. Com `--imap`, também exige usuário e senha de app
+do IMAP.
+
+```bash
+workbot config-check
+workbot config-check --imap
+```
+
+### `selftest`
+
+Checa o banco, faz login no IMAP e abre a mailbox, chama o `getMe` do Telegram e
+lista os modelos grátis do primeiro provedor. Imprime `ok`, `skip` ou `fail` por
+item. Integração não configurada vira `skip`, não falha. O código de saída é `1`
+só quando algo `fail`.
+
+## E-mail e parsing
+
+### `inspect-mail ARQUIVO [--json]`
+
+Faz o parse de um `.eml` e imprime todos os campos que o pipeline veria. Não
+grava no banco e não notifica.
+
+```bash
+workbot inspect-mail samples/alerta.eml
+workbot inspect-mail samples/alerta.eml --json
+```
+
+Use `--json` para comparar dois layouts ou anexar um exemplo a um relato de bug.
+
+### `reparse [--limit N] [--rescore]`
+
+Percorre os payloads MIME crus guardados no SQLite e roda o parser atual de
+novo. Insere ou atualiza vagas, incrementa `parse_version` e nunca notifica.
+
+Com `--rescore`, também refaz o gate e o LLM sobre as vagas atualizadas. Os
+scores mudam; status, notificações e feedback não. Vaga rejeitada perde o score
+guardado, para o banco não manter score de vaga que não passa mais nas regras.
+
+```bash
+workbot reparse
+workbot reparse --limit 10
+workbot reparse --rescore
+```
+
+## Rodando o pipeline
+
+### `replay ARQUIVO [--bootstrap] [--no-llm]`
+
+Pipeline completo sobre um arquivo, sem IMAP. Usa o banco configurado e imprime
+no console. Útil para testar mudança de parser ou de prompt.
+
+### `run [--bootstrap] [--no-llm]`
+
+Um ciclo de IMAP: busca e-mail novo, faz parse, gate, score e dispatch. Respeita
+`notify.dry_run`.
+
+### `backfill`
+
+Atalho para `run --bootstrap`. Marca todas as vagas existentes como vistas sem
+notificar. Rode uma vez depois de instalar, antes do primeiro alerta real.
+
+### `daemon [--no-llm]`
+
+Loop contínuo com lock file. Recusa iniciar quando outro daemon já está rodando.
+Faz polling do IMAP a cada `app.poll_seconds`, atende comandos do Telegram,
+grava log e heartbeat.
+
+### `stop`
+
+Lê `daemon.pid`, envia SIGTERM, confirma que o lock foi liberado e informa o
+PID. Sem daemon rodando, imprime `nenhum daemon rodando` e sai com 0.
+
+```bash
+workbot stop
+```
+
+## Entrada manual
+
+### `add URL [--text TEXTO] [--title TITULO]`
+
+Cria uma vaga a partir da URL e da descrição, roda o mesmo gate e score, e faz o
+dispatch. Útil quando a vaga chega fora do e-mail de alerta.
+
+```bash
+workbot add "https://www.upwork.com/jobs/~01abc" --text "Descrição da vaga..."
+```
+
+## Inspeção e dados
+
+### `status`
+
+Mostra caminho do banco, PID do daemon, estado de bootstrap, último poll, último
+UID, falhas de LLM, contadores, feedback e as últimas vagas.
+
+### `stats`
+
+Imprime contadores e feedback em JSON. Serve para scripts ou para a página de
+portfólio.
+
+### `llm-models`
+
+Lista os modelos com preço de prompt zero no primeiro provedor configurado.
+Exige a chave do provedor. Use quando um ID de modelo grátis mudar.
+
+## Demo
+
+### `fake-run`
+
+Roda o pipeline inteiro sobre `tests/fixtures/emails/sample_alert.eml` em um
+banco temporário, com o LLM desligado. Determinístico e offline, usado pelo CI.
+
+## Comandos do Telegram
+
+Com o daemon rodando e `telegram.chat_id` definido:
+
+| Comando | Efeito |
+|---|---|
+| `/job <link> <descrição>` | Pontua uma vaga manualmente |
+| `/status` | Último UID, último poll e contadores |
+| `/stats` | Contadores do banco |
+| `/last` | Últimas vagas |
+| `/help` | Lista de comandos |
+
+Os cartões de alerta também têm os botões `Open job`, `👍` e `👎`. O feedback é
+guardado no SQLite e nunca altera o perfil automaticamente.
+
+## Variáveis de ambiente
+
+| Variável | Usada por |
+|---|---|
+| `WORKBOT_IMAP_PASSWORD` | Senha de app do IMAP |
+| `WORKBOT_TELEGRAM_TOKEN` | Token do bot do Telegram |
+| `OPENROUTER_API_KEY` | Cadeia de modelos grátis |
+| `DEEPSEEK_API_KEY` | Fallback pago |
+| `WORKBOT_CONFIG` | Caminho alternativo do config |
+| `WORKBOT_LANG` | Sobrescreve o idioma |
+| `WORKBOT_PYTHON` | Interpretador usado pelo launcher do Windows |
+| `SSL_CERT_FILE` | Bundle de CA, definido pelo launcher quando necessário |
+
+## Arquivos de runtime
+
+Em `app.data_dir`, por padrão `.workbot/`:
+
+| Arquivo | Significado |
+|---|---|
+| `workbot.db` | Banco SQLite |
+| `workbot.log` | Log rotativo |
+| `daemon.lock` | Lock de instância |
+| `daemon.pid` | PID do daemon em execução |
+| `backups/` | Backups do banco feitos pelo `deploy.ps1` |

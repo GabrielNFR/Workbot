@@ -16,6 +16,7 @@
 - Windows and Linux differences documented, with a systemd user unit template.
 - Separate Windows and Linux quickstarts, linked from the README.
 - Upwork and Gmail setup guide covering Freelancer Plus, alert preferences, the Gmail filter and the app password.
+- Usage guides (setup, quickstarts, commands, platforms) also in Brazilian Portuguese; architecture and features stay English-only.
 - 101 offline tests.
 
 ## 0.1.0

@@ -1,5 +1,7 @@
 # Linux quickstart
 
+[English](quickstart-linux.md) | [Português](quickstart-linux.pt-BR.md)
+
 From zero to a running daemon on Linux. Commands run in a terminal, from the
 project root.
 

@@ -1,5 +1,7 @@
 # Windows quickstart
 
+[English](quickstart-windows.md) | [Português](quickstart-windows.pt-BR.md)
+
 From zero to a running daemon on Windows 10/11. Every command runs in
 **PowerShell**, from the project root.
 
