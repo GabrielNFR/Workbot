@@ -296,6 +296,10 @@ class Store:
             model=row["model"] or "",
         )
 
+    def delete_score(self, url: str) -> None:
+        with self._conn:
+            self._conn.execute("DELETE FROM scores WHERE url = ?", (url,))
+
     # -- notifications -----------------------------------------------------
 
     def record_notification(

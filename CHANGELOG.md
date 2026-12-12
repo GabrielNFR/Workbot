@@ -11,8 +11,9 @@
 - Real alert layout support: client rating, budgets split across lines, and the e-mail footer trimmed from the description (`parse_version` 2).
 - IMAP search no longer reports a phantom new e-mail every cycle.
 - Single-instance lockfile with `workbot stop`; the daemon logs its version and PID at start.
-- `workbot reparse` reprocesses stored raw e-mails with the current parser, preserving status, scores and notifications.
-- 98 offline tests.
+- `workbot reparse` reprocesses stored raw e-mails with the current parser; `--rescore` re-runs rules and LLM without notifying.
+- Command reference (`docs/commands.md`) and feature list (`docs/features.md`).
+- 101 offline tests.
 
 ## 0.1.0 - in progress
 

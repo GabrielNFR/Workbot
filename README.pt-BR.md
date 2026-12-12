@@ -111,7 +111,7 @@ language = "pt-BR"   # ou "en"
 | `workbot run` | Um ciclo de leitura |
 | `workbot daemon` | Loop contínuo mais comandos do Telegram |
 | `workbot stop` | Encerra o daemon que está com o lock |
-| `workbot reparse` | Reprocessa os e-mails crus guardados com o parser atual |
+| `workbot reparse [--rescore]` | Reprocessa os e-mails crus guardados com o parser atual; `--rescore` refaz regras e LLM |
 | `workbot backfill` | Marca tudo como visto (use uma vez) |
 | `workbot add <url> --text "..."` | Pontua uma vaga colada manualmente |
 | `workbot status` / `stats` | Estado, contadores e feedback |
@@ -156,7 +156,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 98 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 101 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```
@@ -174,10 +174,12 @@ workbot/            núcleo (config, store, pipeline, dispatch, cli)
   notify/           telegram, console
 tests/              fixtures e testes offline
 scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, check_repo_hygiene
-docs/architecture.md
+docs/architecture.md  fluxos, contrato de dados, modos de falha
+docs/commands.md      referência completa do CLI
+docs/features.md      lista completa de features
 ```
 
-Mais detalhes de fluxo, contrato de dados e modos de falha em [docs/architecture.md](docs/architecture.md).
+Mais detalhes em [arquitetura](docs/architecture.md), [comandos](docs/commands.md) e [features](docs/features.md).
 
 ## Limites e responsabilidade
 
@@ -188,11 +190,6 @@ Mais detalhes de fluxo, contrato de dados e modos de falha em [docs/architecture
 
 ## Roadmap
 
-Feito:
-- [x] **Mapear o layout real do e-mail de alerta.** Dois alertas redigidos estão em `tests/fixtures/emails/`; rating do cliente, budget em várias linhas e limpeza do rodapé estão cobertos por testes.
-- [x] **Comando `reparse`.** Reprocessa os e-mails crus já guardados no SQLite com o parser atual, sem baixar de novo e sem reenviar notificação.
-
-Próximos:
 - [ ] **Resumo diário e relatório semanal de precisão.** Uma mensagem opcional por dia com os matches do dia, mais um balanço semanal de alertas, 👍 e falsos positivos.
 - [ ] **Página de portfólio com histórico anonimizado.** Página estática gerada do banco com contagens, distribuição de scores e resultados, sem nomes de cliente nem URLs de vaga.
 

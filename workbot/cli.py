@@ -107,6 +107,11 @@ def build_parser() -> argparse.ArgumentParser:
     reparse_parser.add_argument(
         "--limit", type=int, default=None, help="max e-mails to process"
     )
+    reparse_parser.add_argument(
+        "--rescore",
+        action="store_true",
+        help="re-run rules and LLM score without notifying",
+    )
     subparsers.add_parser(
         "selftest", parents=[common], help="check config, database, IMAP, Telegram and LLM"
     )
@@ -311,9 +316,16 @@ def _llm(settings: AppSettings, no_llm: bool) -> LlmClient:
 
 def cmd_reparse(args: argparse.Namespace) -> int:
     settings = _load_app(args)
+    profile = _load_profile(args) if args.rescore else None
     store = Store(settings.db_path)
     try:
-        report = reparse(store, limit=args.limit)
+        report = reparse(
+            store,
+            limit=args.limit,
+            rescore=args.rescore,
+            profile=profile,
+            settings=settings,
+        )
     finally:
         store.close()
 
@@ -329,6 +341,10 @@ def cmd_reparse(args: argparse.Namespace) -> int:
             failed=report.failed,
         )
     )
+    if args.rescore:
+        print(t("cli.reparse_rescore", scored=report.rescored, rejected=report.rejected))
+        if report.llm_error:
+            print(t("cli.reparse_llm_error", error=report.llm_error), file=sys.stderr)
     return 0
 
 

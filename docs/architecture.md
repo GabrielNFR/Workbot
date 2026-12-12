@@ -75,7 +75,7 @@ IMAP is stateful: e-mails do not expire. On the next start everything is process
 
 ### F6 - reparse
 
-`workbot reparse` walks the MIME payloads stored in `emails`, runs the current parser and upserts job fields. It preserves `status`, scores, notifications and feedback, and only bumps `parse_version`. It never notifies.
+`workbot reparse` walks the MIME payloads stored in `emails`, runs the current parser and upserts job fields. It preserves `status`, scores, notifications and feedback, and only bumps `parse_version`. With `--rescore` it also re-runs the gate and the LLM over the refreshed jobs: scores change, status and notifications do not. It never notifies.
 
 ## Job states
 

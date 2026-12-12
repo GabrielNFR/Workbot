@@ -111,7 +111,7 @@ language = "en"   # or "pt-BR"
 | `workbot run` | One read cycle |
 | `workbot daemon` | Continuous loop + Telegram commands |
 | `workbot stop` | Stops the daemon holding the lock |
-| `workbot reparse` | Reprocesses stored raw e-mails with the current parser |
+| `workbot reparse [--rescore]` | Reprocesses stored raw e-mails with the current parser; `--rescore` re-runs rules and LLM |
 | `workbot backfill` | Marks everything as seen (run once) |
 | `workbot add <url> --text "..."` | Scores a job you paste manually |
 | `workbot status` / `stats` | State, counters and feedback |
@@ -156,7 +156,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 98 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 101 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```
@@ -174,10 +174,12 @@ workbot/            core (config, store, pipeline, dispatch, cli)
   notify/           telegram, console
 tests/              fixtures and offline tests
 scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, check_repo_hygiene
-docs/architecture.md
+docs/architecture.md  flows, data contract, failure modes
+docs/commands.md      full CLI reference
+docs/features.md      complete feature list
 ```
 
-More detail on flows, data contract and failure modes in [docs/architecture.md](docs/architecture.md).
+More detail in [architecture](docs/architecture.md), [commands](docs/commands.md) and [features](docs/features.md).
 
 ## Limits and responsibility
 
@@ -188,11 +190,6 @@ More detail on flows, data contract and failure modes in [docs/architecture.md](
 
 ## Roadmap
 
-Done:
-- [x] **Capture and map the real alert e-mail layout.** Two redacted alerts live in `tests/fixtures/emails/`; client rating, budgets split across lines and footer cleanup are covered by tests.
-- [x] **`reparse` command.** Reprocesses the raw e-mails already stored in SQLite with the current parser, without downloading them again and without re-notifying.
-
-Next:
 - [ ] **Daily digest and weekly precision report.** One optional message per day with the day's matches, plus a weekly count of alerts, thumbs up and false positives.
 - [ ] **Portfolio page with anonymized history.** Static page generated from the database with counts, score distribution and outcomes, with client names and job URLs removed.
 

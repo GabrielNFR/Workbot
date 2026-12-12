@@ -1,12 +1,34 @@
 import unittest
 from datetime import datetime, timezone
 
-from tests.helpers import PROJECT_ROOT, cleanup_data_dir, make_data_dir
+from tests.helpers import (
+    PROJECT_ROOT,
+    cleanup_data_dir,
+    make_data_dir,
+    make_profile,
+    make_settings,
+)
+from workbot.analyze.llm import LlmOutcome
+from workbot.models import Score
 from workbot.parse.upwork_email import PARSE_VERSION, parse_email
 from workbot.reparse import reparse
 from workbot.store import Store
 
 FIXTURES = PROJECT_ROOT / "tests" / "fixtures" / "emails"
+
+
+class FakeLlm:
+    def __init__(self, value: int = 90, error: str | None = None) -> None:
+        self.value = value
+        self.error = error
+
+    def score(self, jobs, profile):
+        if self.error:
+            return LlmOutcome(error=self.error)
+        return LlmOutcome(
+            scores={job.canonical_url: Score(self.value, "apply") for job in jobs},
+            provider="fake",
+        )
 
 
 class ReparseTests(unittest.TestCase):
@@ -76,6 +98,53 @@ class ReparseTests(unittest.TestCase):
         self.assertEqual(report.emails, 1)
         self.assertEqual(report.failed, 0)
         self.assertEqual(report.inserted, 0)
+
+    def test_rescore_updates_scores(self) -> None:
+        raw = (FIXTURES / "real_ai_review.eml").read_bytes()
+        self.store.save_email("<ai@x>", "1", "2026-12-12", raw, 1)
+        url = parse_email(raw).jobs[0].canonical_url
+
+        report = reparse(
+            self.store,
+            rescore=True,
+            profile=make_profile(),
+            settings=make_settings(self.data_dir),
+            llm=FakeLlm(91),
+        )
+
+        self.assertEqual(report.rescored, 1)
+        self.assertEqual(report.rejected, 0)
+        score = self.store.get_score(url)
+        assert score is not None
+        self.assertEqual(score.score, 91)
+        self.assertEqual(
+            self.store.count_notifications(
+                since=datetime(2000, 1, 1, tzinfo=timezone.utc), kind="alert"
+            ),
+            0,
+        )
+
+    def test_rescore_removes_score_when_rules_reject(self) -> None:
+        raw = (FIXTURES / "sample_alert.eml").read_bytes()
+        self.store.save_email("<sample@x>", "3", "2026-12-12", raw, 1)
+        reparse(self.store)
+        rejected_url = parse_email(raw).jobs[1].canonical_url
+        self.store.save_score(rejected_url, Score(70, "maybe"))
+
+        report = reparse(
+            self.store,
+            rescore=True,
+            profile=make_profile(),
+            settings=make_settings(self.data_dir),
+            llm=FakeLlm(80),
+        )
+
+        self.assertEqual(report.rejected, 1)
+        self.assertIsNone(self.store.get_score(rejected_url))
+
+    def test_rescore_requires_profile_and_settings(self) -> None:
+        with self.assertRaises(ValueError):
+            reparse(self.store, rescore=True)
 
 
 if __name__ == "__main__":

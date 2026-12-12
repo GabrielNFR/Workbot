@@ -1,0 +1,203 @@
+# Commands
+
+Complete CLI reference. Run from the project root. On Windows, prefix with
+`.\scripts\workbot.cmd` so the launcher can load secrets and the CA bundle:
+
+```powershell
+.\scripts\workbot.cmd selftest
+```
+
+Plain `python -m workbot <command>` works when the right interpreter is on PATH
+and the environment variables are already in the process.
+
+## Global options
+
+| Option | Meaning |
+|---|---|
+| `--config PATH` | Config file. Defaults to `config.toml` or `WORKBOT_CONFIG` |
+| `--profile PATH` | Requirements profile. Defaults to `profile.toml` |
+| `--lang en\|pt-BR` | Overrides `app.language` for this run |
+| `--help` | Command help |
+
+Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source or usage error.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `version` | Print the version |
+| `config-check` | Validate the config and profile |
+| `selftest` | Check database, IMAP, Telegram and LLM |
+| `inspect-mail` | Show what the parser extracts from one `.eml` |
+| `replay` | Run the pipeline over one `.eml` |
+| `run` | One IMAP read cycle |
+| `backfill` | Mark existing mail as seen |
+| `daemon` | Continuous polling loop |
+| `stop` | Stop the daemon holding the lock |
+| `add` | Score a job you paste manually |
+| `status` | State, PID, counters and latest jobs |
+| `stats` | Counters and feedback as JSON |
+| `reparse` | Reprocess stored raw e-mails |
+| `llm-models` | List zero-priced models on the provider |
+| `fake-run` | Offline demo over the fixture |
+
+## Setup and checks
+
+### `version`
+
+```bash
+python -m workbot version
+```
+
+### `config-check`
+
+Validates both TOML files. With `--imap`, also requires IMAP user and app password.
+
+```bash
+python -m workbot config-check
+python -m workbot config-check --imap
+```
+
+### `selftest`
+
+Checks the database, logs into IMAP and opens the mailbox, calls Telegram
+`getMe`, and lists free models on the first provider. Prints `ok`, `skip` or
+`fail` per item. Unconfigured integrations are `skip`, not failures. Exit code
+is `1` only when something `fail`s.
+
+## E-mail and parsing
+
+### `inspect-mail FILE [--json]`
+
+Parses one `.eml` and prints every field the pipeline would see. No database
+write, no notification.
+
+```bash
+python -m workbot inspect-mail samples/alerta.eml
+python -m workbot inspect-mail samples/alerta.eml --json
+```
+
+Use `--json` to diff two layouts or to attach an example to a bug report.
+
+### `reparse [--limit N] [--rescore]`
+
+Walks the raw MIME payloads stored in SQLite and runs the current parser again.
+It inserts or refreshes jobs, bumps `parse_version` and never notifies.
+
+With `--rescore`, it also re-runs the gate and the LLM over the refreshed jobs.
+Scores change; status, notifications and feedback do not. Rejected jobs lose
+their stored score, so the database does not keep a score for a job that no
+longer passes the rules.
+
+```bash
+python -m workbot reparse
+python -m workbot reparse --limit 10
+python -m workbot reparse --rescore
+```
+
+## Running the pipeline
+
+### `replay FILE [--bootstrap] [--no-llm]`
+
+Full pipeline over one file, no IMAP. Uses the configured database and prints
+on the console. Useful to test a parser change or a prompt change.
+
+### `run [--bootstrap] [--no-llm]`
+
+One IMAP cycle: fetch new mail, parse, gate, score and dispatch. Respects
+`notify.dry_run`.
+
+### `backfill`
+
+Alias for `run --bootstrap`. Marks every existing job as seen without
+notifying. Run once after installing, before the first real alert.
+
+### `daemon [--no-llm]`
+
+Continuous loop with the lock file. Refuses to start when another daemon is
+already running. Polls IMAP every `app.poll_seconds`, handles Telegram
+commands, writes logs and a heartbeat.
+
+### `stop`
+
+Reads `daemon.pid`, sends SIGTERM, confirms the lock is free and reports the
+PID. With no daemon running it prints `no daemon running` and exits 0.
+
+```bash
+python -m workbot stop
+```
+
+## Manual intake
+
+### `add URL [--text TEXT] [--title TITLE]`
+
+Creates a job from the URL and description, runs the same gate and score, and
+dispatches it. Useful when a job arrives outside the alert e-mail.
+
+```bash
+python -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Job description..."
+```
+
+## Inspection and data
+
+### `status`
+
+Shows database path, daemon PID, bootstrap state, last poll, last UID, LLM
+failures, counters, feedback and the latest jobs.
+
+### `stats`
+
+Prints counters and feedback as JSON. Suitable for scripts or the portfolio
+page.
+
+### `llm-models`
+
+Lists the models with zero prompt price on the first configured provider.
+Requires the provider API key. Use it when a free model ID changes.
+
+## Demo
+
+### `fake-run`
+
+Runs the whole pipeline over `tests/fixtures/emails/sample_alert.eml` in a
+temporary database, with the LLM off. Deterministic and offline, used by CI.
+
+## Telegram commands
+
+Once the daemon is running and `telegram.chat_id` is set:
+
+| Command | Effect |
+|---|---|
+| `/job <link> <description>` | Scores a job manually |
+| `/status` | Last UID, last poll and counters |
+| `/stats` | Database counters |
+| `/last` | Latest jobs |
+| `/help` | Command list |
+
+Alert cards also carry `Open job`, `👍` and `👎` buttons. Feedback is stored in
+SQLite and never changes the profile automatically.
+
+## Environment variables
+
+| Variable | Used by |
+|---|---|
+| `WORKBOT_IMAP_PASSWORD` | IMAP app password |
+| `WORKBOT_TELEGRAM_TOKEN` | Telegram bot token |
+| `OPENROUTER_API_KEY` | Free model chain |
+| `DEEPSEEK_API_KEY` | Paid fallback |
+| `WORKBOT_CONFIG` | Alternative config path |
+| `WORKBOT_LANG` | Language override |
+| `WORKBOT_PYTHON` | Interpreter used by the Windows launcher |
+| `SSL_CERT_FILE` | CA bundle, set by the launcher when needed |
+
+## Runtime files
+
+Under `app.data_dir`, by default `.workbot/`:
+
+| File | Meaning |
+|---|---|
+| `workbot.db` | SQLite database |
+| `workbot.log` | Rotating log |
+| `daemon.lock` | Instance lock |
+| `daemon.pid` | PID of the running daemon |
+| `backups/` | Database backups from `deploy.ps1` |

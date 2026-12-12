@@ -1,0 +1,140 @@
+# Features
+
+What WorkBot does today, as implemented, not as aspiration.
+
+## Source
+
+- **IMAP polling** every `app.poll_seconds` (default 120 s), against a mailbox
+  and label chosen in the config.
+- **Sender and subject filters** so only Upwork alerts are parsed.
+- **UID cursor** stored in SQLite; e-mails that arrive while the machine is off
+  are picked up on the next start.
+- **Message-ID dedupe**, so the same e-mail is never processed twice.
+- **Raw MIME stored compressed** with a parser version, so a parser fix can be
+  applied later without downloading again.
+
+## Parsing
+
+- **Anchored on job links**, not on CSS classes or template order. The parser
+  finds `upwork.com/jobs/~...` links, slices the surrounding text and extracts
+  what it can.
+- **Fields**: canonical URL and job id, title, description, job type, budget
+  range, experience level, client payment status, rating, total spent,
+  proposal count, posted time.
+- **Missing field becomes `null`**; the gate never rejects a job for absence.
+- **Footer cleanup** removes "View job details" and "You received this email"
+  from the description.
+- **Real fixtures** in `tests/fixtures/emails/` cover two real alert layouts.
+- **`parse_version`** on every job and e-mail; `workbot reparse` reprocesses
+  stored mail with the current parser.
+
+## Rules gate
+
+Deterministic and cheap, applied before any model call:
+
+- hourly floor compared with the **top** of the range;
+- fixed-price floor;
+- dealbreakers by normalized phrase (accents and separators folded);
+- at least one core skill, with word-boundary matching (`react` does not match
+  `reactive`);
+- avoided stacks reject when no core skill is present;
+- verified client payment (configurable);
+- proposal cap;
+- unknown budget policy (`allow` or `reject`).
+
+Every rejection stores human-readable reasons. The rules never call the network.
+
+## Scoring
+
+- Only jobs that pass the gate reach the model.
+- **Provider chain**: pinned free model, then the `openrouter/free` router, then
+  a paid provider. The next provider is tried only on an objective failure
+  (HTTP error, timeout, invalid JSON, schema violation).
+- **Batched** up to `llm.max_jobs_per_call` jobs per request.
+- **Strict JSON** validation: score 0-100, verdict, fits, gaps, risks, angle.
+- **Rules-only fallback**: when every provider fails, the alert goes out marked
+  as simplified instead of inventing a score.
+- The prompt carries headline, freelancer summary (level and proof), floors,
+  core/strong/avoid skills and dealbreakers.
+
+## Dispatch
+
+- 72 or more: individual alert.
+- 55 to 71: held for a digest.
+- below 55: skipped, stored only.
+- older than `gates.max_job_age_hours`: digest only.
+- more than 3 alerts in 10 minutes: one digest.
+- more than 6 alerts in an hour: held for the next digest window.
+- No quiet hours by design; silence is controlled on the Telegram side.
+
+## Delivery
+
+- Telegram cards with score, budget, client signals, fits, risks, direct link
+  and feedback buttons.
+- Digest message with a list of jobs.
+- Commands `/job`, `/status`, `/stats`, `/last`, `/help`.
+- Console notifier for dry-run, replay and tests.
+
+## Manual intake
+
+- `workbot add` and `/job` create a job with `source=manual` and send it
+  through the same gate, score and dispatch.
+
+## Persistence
+
+SQLite with WAL and additive migrations:
+
+| Table | Content |
+|---|---|
+| `emails` | Raw MIME compressed, parser version, job count |
+| `jobs` | Normalized job fields, status |
+| `rules` | Gate verdict and reasons per job |
+| `scores` | LLM score, fits, gaps, risks, angle, provider |
+| `notifications` | Channel, kind, timestamp |
+| `feedback` | 👍/👎 per job |
+| `meta` | Key/value state (UID cursor, bootstrap, offsets) |
+
+Job states: `new`, `seen`, `rejected`, `notified`, `held`, `digested`, `skipped`.
+
+## Languages
+
+- English and Brazilian Portuguese for CLI, Telegram cards, digests, manual
+  commands, rule reasons and validation messages.
+- `app.language`, `--lang` or `WORKBOT_LANG`.
+- Logs stay in English; stored reasons keep the language they were written in.
+- The prompt asks the model to answer in the active language.
+
+## Operations on Windows
+
+- `scripts/workbot.cmd` launcher: loads secrets and a CA bundle from the user
+  registry, picks a working interpreter.
+- Autostart at login through the Startup folder, no admin.
+- Alternative Task Scheduler installer where permissions allow.
+- Single-instance lock file plus `workbot stop`.
+- Rotating log with a start marker (version and PID).
+- `selftest` for database, IMAP, Telegram and LLM.
+
+## Quality and security
+
+- 101 offline tests, no network in the suite.
+- CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
+- Repository hygiene check blocks committed databases, logs and secret patterns.
+- Secrets only in environment variables; `config.toml`, `profile.toml` and the
+  database are not versioned.
+- IMAP mailbox opened read-only.
+
+## Costs and footprint
+
+- IMAP and Telegram: free.
+- Free model chain: zero cost while free endpoints answer.
+- Paid fallback: only on free failure; low volume by design.
+- No browser, no VPS and no always-on server required. Missing time is delayed
+  processing, not lost mail.
+
+## Deliberately not included
+
+- No Upwork login, page scraping or browser automation.
+- No auto-bid or automatic proposals.
+- No multi-user mode.
+- No web dashboard.
+- No WhatsApp or webhook sources.

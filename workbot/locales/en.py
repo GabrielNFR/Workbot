@@ -59,6 +59,8 @@ MESSAGES = {
     "cli.daemon_running": "daemon already running (pid {pid})",
     "cli.reparse_empty": "no stored e-mails to reparse",
     "cli.reparse_done": "reparsed {emails} e-mail(s): {inserted} new, {updated} updated, {failed} failed",
+    "cli.reparse_rescore": "rescored {scored} job(s), {rejected} rejected",
+    "cli.reparse_llm_error": "LLM error during rescore: {error}",
     "cli.inspect_subject": "subject",
     "cli.inspect_sender": "sender",
     "cli.inspect_received": "received",
