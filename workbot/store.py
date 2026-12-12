@@ -189,6 +189,44 @@ class Store:
         row = self._conn.execute("SELECT * FROM jobs WHERE url = ?", (url,)).fetchone()
         return Job.from_row(row) if row else None
 
+    def upsert_job(self, job: Job) -> str:
+        """Insert a parsed job or refresh its parsed fields.
+
+        Status, notifications, scores and feedback are left untouched, so a
+        reparse never re-alerts or rewrites a decision.
+        """
+        row = job.to_row()
+        existing = self.get_job(job.canonical_url)
+        if existing is None:
+            row["created_at"] = to_iso(utcnow())
+            columns = ", ".join(row.keys())
+            placeholders = ", ".join("?" for _ in row)
+            with self._conn:
+                self._conn.execute(
+                    f"INSERT INTO jobs({columns}) VALUES({placeholders})",
+                    tuple(row.values()),
+                )
+            return "inserted"
+
+        row.pop("fetched_at", None)
+        assignments = ", ".join(f"{key} = ?" for key in row if key != "url")
+        values = [value for key, value in row.items() if key != "url"]
+        with self._conn:
+            self._conn.execute(
+                f"UPDATE jobs SET {assignments} WHERE url = ?",
+                (*values, job.canonical_url),
+            )
+        return "updated"
+
+    def set_email_parse(
+        self, message_id: str, parse_version: int, job_count: int
+    ) -> None:
+        with self._conn:
+            self._conn.execute(
+                "UPDATE emails SET parse_version = ?, parsed_jobs = ? WHERE message_id = ?",
+                (parse_version, job_count, message_id),
+            )
+
     def set_status(self, url: str, status: str) -> None:
         with self._conn:
             self._conn.execute("UPDATE jobs SET status = ? WHERE url = ?", (status, url))

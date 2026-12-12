@@ -28,6 +28,7 @@ from .notify.console import ConsoleNotifier
 from .parse.upwork_email import parse_email
 from .pipeline import Pipeline
 from .profile import Profile, ProfileError, load_profile
+from .reparse import reparse
 from .sources import SourceError, build_imap_source
 from .sources.manual import TelegramCommands, parse_manual_text
 from .store import Store
@@ -98,6 +99,14 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers.add_parser("status", parents=[common], help="bot state")
     subparsers.add_parser("stats", parents=[common], help="database counters")
     subparsers.add_parser("stop", parents=[common], help="stop the running daemon")
+    reparse_parser = subparsers.add_parser(
+        "reparse",
+        parents=[common],
+        help="reprocess stored raw e-mails with the current parser",
+    )
+    reparse_parser.add_argument(
+        "--limit", type=int, default=None, help="max e-mails to process"
+    )
     subparsers.add_parser(
         "selftest", parents=[common], help="check config, database, IMAP, Telegram and LLM"
     )
@@ -298,6 +307,29 @@ def _llm(settings: AppSettings, no_llm: bool) -> LlmClient:
     if no_llm:
         return _off_llm(settings)
     return LlmClient(settings.llm, language=settings.language)
+
+
+def cmd_reparse(args: argparse.Namespace) -> int:
+    settings = _load_app(args)
+    store = Store(settings.db_path)
+    try:
+        report = reparse(store, limit=args.limit)
+    finally:
+        store.close()
+
+    if report.emails == 0:
+        print(t("cli.reparse_empty"))
+        return 0
+    print(
+        t(
+            "cli.reparse_done",
+            emails=report.emails,
+            inserted=report.inserted,
+            updated=report.updated,
+            failed=report.failed,
+        )
+    )
+    return 0
 
 
 def cmd_stop(args: argparse.Namespace) -> int:
@@ -512,6 +544,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_status(args)
         if args.command == "stop":
             return cmd_stop(args)
+        if args.command == "reparse":
+            return cmd_reparse(args)
         if args.command == "stats":
             settings = _load_app(args)
             store = Store(settings.db_path)

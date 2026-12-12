@@ -57,6 +57,8 @@ MESSAGES = {
     "cli.stop_done": "daemon {pid} encerrado",
     "cli.stop_failed": "não consegui encerrar o pid {pid}: {error}",
     "cli.daemon_running": "daemon já rodando (pid {pid})",
+    "cli.reparse_empty": "nenhum e-mail guardado para reprocessar",
+    "cli.reparse_done": "reprocessados {emails} e-mail(s): {inserted} nova(s), {updated} atualizada(s), {failed} com erro",
     "cli.inspect_subject": "assunto",
     "cli.inspect_sender": "remetente",
     "cli.inspect_received": "recebido",
