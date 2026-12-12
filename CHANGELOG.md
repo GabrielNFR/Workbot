@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0 - 2026-12-12
+
+First stable release.
+
+- IMAP ingestion of Upwork job alerts, tolerant parser with real-layout fixtures, and `reparse`.
+- Deterministic gate plus the LLM score chain, dispatch to Telegram with feedback buttons.
+- Descriptive `workbot feedback` report: counts, precision among rated alerts, score bands and recent 👎 jobs.
+- Single-instance lockfile, `workbot stop` and the daemon start marker.
+- Bilingual runtime messages and usage guides (English and Brazilian Portuguese).
+- Windows launcher, Startup autostart and a Linux systemd unit.
+- 111 offline tests and CI on Ubuntu and Windows.
+
 ## 0.2.0
 
 - LLM chain with a pinned free model, the `openrouter/free` router and a paid provider as the last resort. The score records which provider answered.
