@@ -172,6 +172,10 @@ Linux:
 python3 -m workbot stop
 ```
 
+To start again, run the daemon (`.\scripts\workbot.cmd daemon` on Windows,
+`python3 -m workbot daemon` on Linux) or the Windows Startup entry with
+`wscript`. On Linux with systemd, `systemctl --user start workbot`.
+
 ## Manual intake
 
 ### `add URL [--text TEXT] [--title TITLE]`

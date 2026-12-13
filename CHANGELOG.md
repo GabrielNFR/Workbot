@@ -4,6 +4,7 @@
 
 - Security policy and contributing guide.
 - Docs now show the full Windows and Linux command forms; there is no installed `workbot` binary yet.
+- Docs now explain how to start the daemon again after `stop` on Windows and Linux.
 
 ## 1.0.0 - 2026-12-12
 

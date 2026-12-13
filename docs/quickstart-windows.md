@@ -124,8 +124,21 @@ the alternative with restart on failure.
 .\scripts\workbot.cmd stop
 ```
 
-Then start the Startup entry again (double-click it or run `wscript` on it), or
-log off and on. Do not start a second `daemon`: the lock refuses it.
+Then start it again. For the background/autostart entry:
+
+```powershell
+wscript "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\WorkBot.vbs"
+```
+
+Or run it in the foreground (the terminal stays attached, Ctrl+C stops it):
+
+```powershell
+.\scripts\workbot.cmd daemon
+```
+
+Confirm with `.\scripts\workbot.cmd status`; the log should show
+`daemon started (version=..., pid=...)`. Do not start a second `daemon`: the
+lock refuses it.
 
 ## Where things are
 

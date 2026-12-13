@@ -124,8 +124,21 @@ a alternativa com reinício em caso de falha.
 .\scripts\workbot.cmd stop
 ```
 
-Depois suba o atalho da Startup de novo (dê dois cliques ou rode `wscript` nele),
-ou faça logoff e login. Não suba um segundo `daemon`: o lock recusa.
+Depois suba de novo. Para o processo em segundo plano/autostart:
+
+```powershell
+wscript "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\WorkBot.vbs"
+```
+
+Ou rode em primeiro plano (o terminal fica preso, Ctrl+C encerra):
+
+```powershell
+.\scripts\workbot.cmd daemon
+```
+
+Confirme com `.\scripts\workbot.cmd status`; o log deve mostrar
+`daemon started (version=..., pid=...)`. Não suba um segundo `daemon`: o lock
+recusa.
 
 ## Onde ficam as coisas
 

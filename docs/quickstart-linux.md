@@ -136,7 +136,19 @@ journalctl --user -u workbot -f
 python3 -m workbot stop
 # or
 systemctl --user stop workbot
-systemctl --user restart workbot
+```
+
+Start it again with the service:
+
+```bash
+systemctl --user start workbot
+systemctl --user status workbot
+```
+
+Or run it in the foreground (the terminal stays attached, Ctrl+C stops it):
+
+```bash
+python3 -m workbot daemon
 ```
 
 Do not start a second `daemon`: the lock refuses it.
