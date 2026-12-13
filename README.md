@@ -16,6 +16,17 @@ alert e-mail -> IMAP -> parser -> dedupe (SQLite) -> rules -> LLM -> Telegram
 
 Feedback is stored as the latest vote per job. `workbot status` counts it and `workbot feedback` shows counts, precision and recent 👎 jobs; nothing changes rules or scores automatically.
 
+## Running the commands
+
+There is **no `workbot` executable installed yet**. Run every command from the project root:
+
+| Platform | Form |
+|---|---|
+| Windows (PowerShell) | `.\scripts\workbot.cmd <command>` |
+| Linux | `python3 -m workbot <command>` |
+
+Example: `.\scripts\workbot.cmd status` on Windows, `python3 -m workbot status` on Linux. Typing only `workbot` will fail with "command not found"; the binary exists only after the project is packaged and installed.
+
 ## The problem
 
 Job alerts arrive fast but raw: low budgets, clients with no history, stacks outside your profile, vague scope. Screening by hand costs Connects and attention, and native filters do not know what "good for you" means.
@@ -74,25 +85,21 @@ language = "en"   # or "pt-BR"
 
 ## Usage
 
-Commands are written as `workbot`. On Windows run `.\scripts\workbot.cmd <command>` from the project root; on Linux run `python3 -m workbot <command>`.
-
-| Command | What it does |
-|---|---|
-| `workbot inspect-mail file.eml` | Shows exactly what the parser extracts; `--json` for diffing |
-| `workbot replay file.eml` | Runs the whole pipeline over one e-mail, no IMAP |
-| `workbot run` | One read cycle |
-| `workbot daemon` | Continuous loop + Telegram commands |
-| `workbot stop` | Stops the daemon holding the lock |
-| `workbot reparse [--rescore]` | Reprocesses stored raw e-mails with the current parser; `--rescore` re-runs rules and LLM |
-| `workbot backfill` | Marks everything as seen (run once) |
-| `workbot add <url> --text "..."` | Scores a job you paste manually |
-| `workbot status` | State, PID, counters, feedback counts and latest jobs |
-| `workbot stats` | Database counters as JSON |
-| `workbot feedback [--days N]` | Feedback counts, precision, score bands and recent 👎 jobs |
-| `workbot llm-models` | Lists zero-priced models on the provider |
-| `workbot fake-run` | Offline pipeline over the fixture, for CI/demo |
-
-On Windows, prefix with `.\scripts\workbot.cmd` (for example `.\scripts\workbot.cmd status`). Plain `workbot` works when the right Python is on PATH and the variables are already in the process.
+| What it does | Windows | Linux |
+|---|---|---|
+| Inspect one e-mail | `.\scripts\workbot.cmd inspect-mail file.eml` | `python3 -m workbot inspect-mail file.eml` |
+| Run the pipeline over one e-mail | `.\scripts\workbot.cmd replay file.eml` | `python3 -m workbot replay file.eml` |
+| One read cycle | `.\scripts\workbot.cmd run` | `python3 -m workbot run` |
+| Continuous loop | `.\scripts\workbot.cmd daemon` | `python3 -m workbot daemon` |
+| Stop the daemon | `.\scripts\workbot.cmd stop` | `python3 -m workbot stop` |
+| Reparse stored e-mails; optional rescore | `.\scripts\workbot.cmd reparse --rescore` | `python3 -m workbot reparse --rescore` |
+| Mark existing mail as seen | `.\scripts\workbot.cmd backfill` | `python3 -m workbot backfill` |
+| Score a pasted job | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
+| State, PID and latest jobs | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
+| Counters as JSON | `.\scripts\workbot.cmd stats` | `python3 -m workbot stats` |
+| Feedback report | `.\scripts\workbot.cmd feedback` | `python3 -m workbot feedback` |
+| List zero-priced models | `.\scripts\workbot.cmd llm-models` | `python3 -m workbot llm-models` |
+| Offline demo | `.\scripts\workbot.cmd fake-run` | `python3 -m workbot fake-run` |
 
 Inside Telegram, once the daemon is running: `/job <link> <description>`, `/status`, `/stats`, `/last`, `/help`.
 

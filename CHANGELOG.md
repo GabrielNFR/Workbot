@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Security policy and contributing guide.
+- Docs now show the full Windows and Linux command forms; there is no installed `workbot` binary yet.
 
 ## 1.0.0 - 2026-12-12
 

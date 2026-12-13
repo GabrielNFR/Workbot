@@ -16,6 +16,17 @@ e-mail de alerta -> IMAP -> parser -> dedupe (SQLite) -> regras -> LLM -> Telegr
 
 O feedback é guardado como o último voto por vaga. O `workbot status` conta e o `workbot feedback` mostra contagens, precisão e vagas 👎 recentes; nada altera regras ou scores automaticamente.
 
+## Como rodar os comandos
+
+**Não existe um executável `workbot` instalado ainda.** Rode todo comando a partir da raiz do projeto:
+
+| Plataforma | Forma |
+|---|---|
+| Windows (PowerShell) | `.\scripts\workbot.cmd <comando>` |
+| Linux | `python3 -m workbot <comando>` |
+
+Exemplo: `.\scripts\workbot.cmd status` no Windows, `python3 -m workbot status` no Linux. Digitar só `workbot` dá "comando não encontrado"; o binário só existe depois de empacotar e instalar o projeto.
+
 ## O problema
 
 Alertas de vaga chegam rápido, mas chegam crus: budget baixo, cliente sem histórico, stack fora do perfil, escopo vago. Triar à mão custa Connects e atenção. E os filtros nativos não sabem o que é "bom para você".
@@ -74,25 +85,21 @@ language = "pt-BR"   # ou "en"
 
 ## Uso
 
-Os comandos estão escritos como `workbot`. No Windows, rode `.\scripts\workbot.cmd <comando>` a partir da raiz do projeto; no Linux, `python3 -m workbot <comando>`.
-
-| Comando | O que faz |
-|---|---|
-| `workbot inspect-mail arquivo.eml` | Mostra exatamente o que o parser extrai; `--json` para diff |
-| `workbot replay arquivo.eml` | Roda o pipeline inteiro sobre um e-mail, sem IMAP |
-| `workbot run` | Um ciclo de leitura |
-| `workbot daemon` | Loop contínuo mais comandos do Telegram |
-| `workbot stop` | Encerra o daemon que está com o lock |
-| `workbot reparse [--rescore]` | Reprocessa os e-mails crus guardados com o parser atual; `--rescore` refaz regras e LLM |
-| `workbot backfill` | Marca tudo como visto (use uma vez) |
-| `workbot add <url> --text "..."` | Pontua uma vaga colada manualmente |
-| `workbot status` | Estado, PID, contadores, contagem de feedback e últimas vagas |
-| `workbot stats` | Contadores do banco em JSON |
-| `workbot feedback [--days N]` | Contagens, precisão, faixas de score e vagas 👎 recentes |
-| `workbot llm-models` | Lista modelos com preço zero no provedor |
-| `workbot fake-run` | Pipeline offline sobre a fixture, para CI/demo |
-
-No Windows, prefixe com `.\scripts\workbot.cmd` (por exemplo `.\scripts\workbot.cmd status`). O `workbot` puro funciona quando o Python certo está no PATH e as variáveis já estão no processo.
+| O que faz | Windows | Linux |
+|---|---|---|
+| Inspeciona um e-mail | `.\scripts\workbot.cmd inspect-mail arquivo.eml` | `python3 -m workbot inspect-mail arquivo.eml` |
+| Roda o pipeline sobre um e-mail | `.\scripts\workbot.cmd replay arquivo.eml` | `python3 -m workbot replay arquivo.eml` |
+| Um ciclo de leitura | `.\scripts\workbot.cmd run` | `python3 -m workbot run` |
+| Loop contínuo | `.\scripts\workbot.cmd daemon` | `python3 -m workbot daemon` |
+| Para o daemon | `.\scripts\workbot.cmd stop` | `python3 -m workbot stop` |
+| Reprocessa e-mails; rescore opcional | `.\scripts\workbot.cmd reparse --rescore` | `python3 -m workbot reparse --rescore` |
+| Marca o e-mail existente como visto | `.\scripts\workbot.cmd backfill` | `python3 -m workbot backfill` |
+| Pontua uma vaga colada | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
+| Estado, PID e últimas vagas | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
+| Contadores em JSON | `.\scripts\workbot.cmd stats` | `python3 -m workbot stats` |
+| Relatório de feedback | `.\scripts\workbot.cmd feedback` | `python3 -m workbot feedback` |
+| Lista modelos de preço zero | `.\scripts\workbot.cmd llm-models` | `python3 -m workbot llm-models` |
+| Demo offline | `.\scripts\workbot.cmd fake-run` | `python3 -m workbot fake-run` |
 
 No Telegram, depois que o daemon estiver rodando: `/job <link> <descrição>`, `/status`, `/stats`, `/last`, `/help`.
 

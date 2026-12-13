@@ -4,17 +4,18 @@
 
 Complete CLI reference. Run every command from the project root.
 
-| Platform | Prefix |
+## There is no `workbot` executable
+
+The project is not packaged as a binary yet. `workbot` is the CLI name; invoke it as:
+
+| Platform | Full form |
 |---|---|
-| Windows | `.\scripts\workbot.cmd` |
-| Linux | `python3 -m workbot` |
+| Windows | `.\scripts\workbot.cmd <command>` |
+| Linux | `python3 -m workbot <command>` |
 
-Every example below uses `workbot` as a placeholder for that prefix. On
-Windows the launcher also loads secrets and the CA bundle:
-
-```powershell
-.\scripts\workbot.cmd selftest
-```
+Every example below shows both forms. Typing only `workbot` fails with
+"command not found". On Windows the launcher also loads secrets and the CA
+bundle.
 
 Windows and Linux differ in launcher, autostart, secret persistence and how a
 process is stopped. The complete comparison is in [platforms.md](platforms.md).
@@ -55,17 +56,30 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 
 ### `version`
 
+Windows:
+```powershell
+.\scripts\workbot.cmd version
+```
+
+Linux:
 ```bash
-workbot version
+python3 -m workbot version
 ```
 
 ### `config-check`
 
 Validates both TOML files. With `--imap`, also requires IMAP user and app password.
 
+Windows:
+```powershell
+.\scripts\workbot.cmd config-check
+.\scripts\workbot.cmd config-check --imap
+```
+
+Linux:
 ```bash
-workbot config-check
-workbot config-check --imap
+python3 -m workbot config-check
+python3 -m workbot config-check --imap
 ```
 
 ### `selftest`
@@ -82,9 +96,16 @@ is `1` only when something `fail`s.
 Parses one `.eml` and prints every field the pipeline would see. No database
 write, no notification.
 
+Windows:
+```powershell
+.\scripts\workbot.cmd inspect-mail samples/alerta.eml
+.\scripts\workbot.cmd inspect-mail samples/alerta.eml --json
+```
+
+Linux:
 ```bash
-workbot inspect-mail samples/alerta.eml
-workbot inspect-mail samples/alerta.eml --json
+python3 -m workbot inspect-mail samples/alerta.eml
+python3 -m workbot inspect-mail samples/alerta.eml --json
 ```
 
 Use `--json` to diff two layouts or to attach an example to a bug report.
@@ -99,10 +120,18 @@ Scores change; status, notifications and feedback do not. Rejected jobs lose
 their stored score, so the database does not keep a score for a job that no
 longer passes the rules.
 
+Windows:
+```powershell
+.\scripts\workbot.cmd reparse
+.\scripts\workbot.cmd reparse --limit 10
+.\scripts\workbot.cmd reparse --rescore
+```
+
+Linux:
 ```bash
-workbot reparse
-workbot reparse --limit 10
-workbot reparse --rescore
+python3 -m workbot reparse
+python3 -m workbot reparse --limit 10
+python3 -m workbot reparse --rescore
 ```
 
 ## Running the pipeline
@@ -133,8 +162,14 @@ commands, writes logs and a heartbeat.
 Reads `daemon.pid`, sends SIGTERM, confirms the lock is free and reports the
 PID. With no daemon running it prints `no daemon running` and exits 0.
 
+Windows:
+```powershell
+.\scripts\workbot.cmd stop
+```
+
+Linux:
 ```bash
-workbot stop
+python3 -m workbot stop
 ```
 
 ## Manual intake
@@ -144,8 +179,14 @@ workbot stop
 Creates a job from the URL and description, runs the same gate and score, and
 dispatches it. Useful when a job arrives outside the alert e-mail.
 
+Windows:
+```powershell
+.\scripts\workbot.cmd add "https://www.upwork.com/jobs/~01abc" --text "Job description..."
+```
+
+Linux:
 ```bash
-workbot add "https://www.upwork.com/jobs/~01abc" --text "Job description..."
+python3 -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Job description..."
 ```
 
 ## Inspection and data
@@ -166,10 +207,18 @@ Shows the feedback report: rated jobs, 👍/👎, precision among rated alerts,
 average score per signal, score bands and the recent 👎 jobs. It is
 descriptive; it does not suggest profile changes and does not write any file.
 
+Windows:
+```powershell
+.\scripts\workbot.cmd feedback
+.\scripts\workbot.cmd feedback --days 30
+.\scripts\workbot.cmd feedback --json
+```
+
+Linux:
 ```bash
-workbot feedback
-workbot feedback --days 30
-workbot feedback --json
+python3 -m workbot feedback
+python3 -m workbot feedback --days 30
+python3 -m workbot feedback --json
 ```
 
 `--days 0` (default) uses all feedback. Only individual alerts have feedback

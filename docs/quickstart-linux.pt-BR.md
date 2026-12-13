@@ -169,4 +169,4 @@ chmod 700 .workbot
   rode `python3 -m workbot selftest` na raiz do projeto.
 - **Segredos faltando no systemd**: eles não vêm do shell; coloque em
   `~/.config/workbot/env`.
-- **Segundo daemon**: `workbot stop` e suba uma vez.
+- **Segundo daemon**: `python3 -m workbot stop` e suba uma vez.

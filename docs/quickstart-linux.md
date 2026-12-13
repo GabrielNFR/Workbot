@@ -167,4 +167,4 @@ chmod 700 .workbot
   `python3 -m workbot selftest` from the project root.
 - **Secrets missing under systemd**: they are not inherited from your shell;
   put them in `~/.config/workbot/env`.
-- **Second daemon**: `workbot stop`, then start once.
+- **Second daemon**: `python3 -m workbot stop`, then start once.

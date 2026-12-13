@@ -19,7 +19,7 @@ são definidos e como o processo é encerrado.
 | Segredos | `setx NOME valor`, depois um terminal novo | `export NOME=valor` em `~/.profile` |
 | Autostart | pasta Startup (`install-autostart.ps1`) ou Task Scheduler | unit de usuário do systemd (`scripts/workbot.service`) |
 | Processo oculto | `.vbs` -> `powershell` oculto -> python | serviço systemd |
-| Parar | `workbot stop` envia SIGTERM, que o Windows converte em TerminateProcess | `workbot stop` ou `systemctl --user stop` envia SIGTERM |
+| Parar | `.\scripts\workbot.cmd stop` envia SIGTERM, que o Windows converte em TerminateProcess | `python3 -m workbot stop` ou `systemctl --user stop` envia SIGTERM |
 | Lock file | `msvcrt.locking` mais `daemon.pid` | `flock` mais `daemon.pid` |
 | Bundle de CA | o launcher define `SSL_CERT_FILE` a partir do msys/Git quando necessário | CA do sistema, sem passo extra |
 | Logs | `.workbot\workbot.log` | `.workbot/workbot.log` |

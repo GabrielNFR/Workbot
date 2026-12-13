@@ -147,4 +147,4 @@ log off and on. Do not start a second `daemon`: the lock refuses it.
   msys/Git bundle. With python.org this usually does not happen.
 - **`setx` did not take effect**: the launcher reads the registry, so it works
   anyway; otherwise open a new terminal.
-- **Second daemon**: `workbot stop`, then start once.
+- **Second daemon**: `.\scripts\workbot.cmd stop`, then start once.

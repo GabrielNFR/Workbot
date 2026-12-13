@@ -147,4 +147,4 @@ ou faça logoff e login. Não suba um segundo `daemon`: o lock recusa.
   um bundle msys/Git. Com o python.org isso normalmente não ocorre.
 - **`setx` não pegou**: o launcher lê o registro e funciona assim mesmo; senão,
   abra um terminal novo.
-- **Segundo daemon**: `workbot stop` e suba uma vez.
+- **Segundo daemon**: `.\scripts\workbot.cmd stop` e suba uma vez.
