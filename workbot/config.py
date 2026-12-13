@@ -117,60 +117,78 @@ def _errors(errors: list[str]) -> None:
         raise ConfigError(t("config.invalid") + "\n- " + "\n- ".join(errors))
 
 
+def _typed(value: Any, expected: type, field: str) -> Any:
+    if type(value) is not expected:
+        _errors([t("config.type_" + expected.__name__, field=field)])
+    return value
+
+
 def _load_imap(data: dict[str, Any]) -> ImapSettings | None:
     if not data:
         return None
     return ImapSettings(
         host=str(data.get("host", "imap.gmail.com")),
-        port=int(data.get("port", 993)),
+        port=_typed(data.get("port", 993), int, "imap.port"),
         user=str(data.get("user", "")),
         password_env=str(data.get("password_env", "WORKBOT_IMAP_PASSWORD")),
         mailbox=str(data.get("mailbox", "INBOX")),
         sender_contains=str(data.get("sender_contains", "upwork.com")),
         subject_contains=str(data.get("subject_contains", "")),
-        initial_lookback_days=int(data.get("initial_lookback_days", 2)),
+        initial_lookback_days=_typed(data.get("initial_lookback_days", 2), int, "imap.initial_lookback_days"),
     )
 
 
 def _load_telegram(data: dict[str, Any]) -> TelegramSettings | None:
     if not data:
         return None
-    chat_id = int(data.get("chat_id", 0) or 0)
-    allowed = tuple(int(value) for value in data.get("allowed_chat_ids", []) or [])
+    chat_id = _typed(data.get("chat_id", 0), int, "telegram.chat_id")
+    allowed_ids = _typed(data.get("allowed_chat_ids", []), list, "telegram.allowed_chat_ids")
+    allowed = tuple(_typed(value, int, "telegram.allowed_chat_ids") for value in allowed_ids)
     return TelegramSettings(
-        token_env=str(data.get("token_env", "WORKBOT_TELEGRAM_TOKEN")),
+        token_env=_typed(data.get("token_env", "WORKBOT_TELEGRAM_TOKEN"), str, "telegram.token_env"),
         chat_id=chat_id,
         allowed_chat_ids=allowed,
     )
 
 
 def _load_llm(data: dict[str, Any]) -> LlmSettings:
-    providers = tuple(
-        ProviderSettings(
+    providers = []
+    for entry in _typed(data.get("providers", []), list, "llm.providers"):
+        item = _typed(entry, dict, "llm.providers entry")
+        providers.append(ProviderSettings(
             name=str(item.get("name", "")),
             base_url=str(item.get("base_url", "")).rstrip("/"),
             model=str(item.get("model", "")),
             api_key_env=str(item.get("api_key_env", "")),
-        )
-        for item in data.get("providers", []) or []
-    )
+        ))
     return LlmSettings(
         strategy=str(data.get("strategy", "free_then_paid")),
-        max_jobs_per_call=int(data.get("max_jobs_per_call", 8)),
-        timeout_s=int(data.get("timeout_s", 45)),
-        providers=providers,
+        max_jobs_per_call=_typed(data.get("max_jobs_per_call", 8), int, "llm.max_jobs_per_call"),
+        timeout_s=_typed(data.get("timeout_s", 45), int, "llm.timeout_s"),
+        providers=tuple(providers),
     )
 
 
-def load_config(path: str | Path | None = None, *, require_imap: bool = False) -> AppSettings:
+def load_config(
+    path: str | Path | None = None,
+    *,
+    require_imap: bool = False,
+    require_telegram: bool = False,
+) -> AppSettings:
     config_path = Path(path or os.environ.get("WORKBOT_CONFIG") or "config.toml")
     if not config_path.exists():
         raise ConfigError(t("config.missing", path=config_path))
 
-    with config_path.open("rb") as handle:
-        raw = tomllib.load(handle)
+    try:
+        with config_path.open("rb") as handle:
+            raw = tomllib.load(handle)
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(t("config.toml", path=config_path, error=str(exc))) from None
 
-    app = raw.get("app", {}) or {}
+    def section(name: str) -> dict[str, Any]:
+        return _typed(raw.get(name, {}), dict, name)
+
+    app = section("app")
     language = normalize_language(str(app.get("language", "en")))
     if language is None:
         set_language("en")
@@ -187,17 +205,19 @@ def load_config(path: str | Path | None = None, *, require_imap: bool = False) -
     else:
         data_dir = default_data_dir()
 
+    notify = section("notify")
+    gates = section("gates")
     settings = AppSettings(
         data_dir=data_dir,
-        poll_seconds=int(app.get("poll_seconds", 120)),
+        poll_seconds=_typed(app.get("poll_seconds", 120), int, "app.poll_seconds"),
         log_level=str(app.get("log_level", "INFO")).upper(),
         language=language,
-        imap=_load_imap(raw.get("imap", {}) or {}),
-        telegram=_load_telegram(raw.get("telegram", {}) or {}),
-        llm=_load_llm(raw.get("llm", {}) or {}),
+        imap=_load_imap(section("imap")),
+        telegram=_load_telegram(section("telegram")),
+        llm=_load_llm(section("llm")),
         notify=NotifySettings(
             **{
-                key: (raw.get("notify", {}) or {}).get(key, default)
+                key: _typed(notify.get(key, default), type(default), f"notify.{key}")
                 for key, default in {
                     "alert_min": 72,
                     "digest_min": 55,
@@ -211,7 +231,7 @@ def load_config(path: str | Path | None = None, *, require_imap: bool = False) -
         ),
         gates=GatesSettings(
             **{
-                key: (raw.get("gates", {}) or {}).get(key, default)
+                key: _typed(gates.get(key, default), type(default), f"gates.{key}")
                 for key, default in {
                     "require_payment_verified": True,
                     "max_proposals": 15,
@@ -221,23 +241,51 @@ def load_config(path: str | Path | None = None, *, require_imap: bool = False) -
             }
         ),
     )
-    validate_config(settings, require_imap=require_imap)
+    validate_config(settings, require_imap=require_imap, require_telegram=require_telegram)
     return settings
 
 
-def validate_config(settings: AppSettings, *, require_imap: bool = False) -> None:
+def telegram_delivery_token(settings: AppSettings) -> str:
+    """Validate the local delivery configuration without calling Telegram."""
+    telegram = settings.telegram
+    if telegram is None:
+        raise ConfigError(t("config.telegram_required"))
+    if telegram.chat_id <= 0:
+        raise ConfigError(t("config.telegram_chat"))
+    token = resolve_secret(telegram.token_env)
+    if not token or not token.strip():
+        raise ConfigError(t("config.telegram_token"))
+    return token.strip()
+
+
+def validate_config(
+    settings: AppSettings,
+    *,
+    require_imap: bool = False,
+    require_telegram: bool = False,
+) -> None:
     errors: list[str] = []
 
     if settings.poll_seconds < 30:
         errors.append(t("config.poll"))
     if settings.notify.alert_min < 0 or settings.notify.alert_min > 100:
         errors.append(t("config.alert_range"))
+    if not 0 <= settings.notify.digest_min <= 100:
+        errors.append(t("config.digest_range"))
     if settings.notify.digest_min > settings.notify.alert_min:
         errors.append(t("config.digest_gt"))
     if settings.notify.max_per_hour < 1:
         errors.append(t("config.max_per_hour"))
     if settings.notify.digest_delay_min < 1:
         errors.append(t("config.digest_delay"))
+    for field, value in (
+        ("notify.burst_window_min", settings.notify.burst_window_min),
+        ("notify.burst_count", settings.notify.burst_count),
+        ("llm.max_jobs_per_call", settings.llm.max_jobs_per_call),
+        ("llm.timeout_s", settings.llm.timeout_s),
+    ):
+        if value < 1:
+            errors.append(t("config.positive", field=field))
     if settings.gates.max_job_age_hours < 1:
         errors.append(t("config.max_age"))
     if settings.gates.unknown_budget not in UNKNOWN_BUDGET_POLICIES:
@@ -266,7 +314,12 @@ def validate_config(settings: AppSettings, *, require_imap: bool = False) -> Non
             if not provider.api_key_env:
                 errors.append(t("config.provider_key", name=provider.name))
 
-    if settings.telegram is not None and settings.telegram.chat_id <= 0:
+    if require_telegram and not settings.notify.dry_run:
+        try:
+            telegram_delivery_token(settings)
+        except ConfigError as exc:
+            errors.append(str(exc))
+    elif settings.notify.dry_run and settings.telegram is not None and settings.telegram.chat_id <= 0:
         errors.append(t("config.telegram_chat"))
 
     _errors(errors)

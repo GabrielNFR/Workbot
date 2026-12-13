@@ -137,8 +137,12 @@ def _explicit_language(args: argparse.Namespace) -> str | None:
     return getattr(args, "lang", None) or os.environ.get("WORKBOT_LANG")
 
 
-def _load_app(args: argparse.Namespace, *, require_imap: bool = False) -> AppSettings:
-    settings = load_config(args.config, require_imap=require_imap)
+def _load_app(
+    args: argparse.Namespace, *, require_imap: bool = False, require_telegram: bool = False
+) -> AppSettings:
+    settings = load_config(
+        args.config, require_imap=require_imap, require_telegram=require_telegram
+    )
     explicit = _explicit_language(args)
     if explicit:
         set_language(explicit)
@@ -214,7 +218,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
 
 
 def cmd_run(args: argparse.Namespace, *, bootstrap: bool = False) -> int:
-    settings = _load_app(args, require_imap=True)
+    settings = _load_app(args, require_imap=True, require_telegram=True)
     profile = _load_profile(args)
     setup_logging(settings.log_level, settings.log_path)
     store = Store(settings.db_path)
@@ -242,7 +246,7 @@ def _bootstrap(pipeline: Pipeline, source) -> object:
 
 
 def cmd_daemon(args: argparse.Namespace) -> int:
-    settings = _load_app(args, require_imap=True)
+    settings = _load_app(args, require_imap=True, require_telegram=True)
     profile = _load_profile(args)
     setup_logging(settings.log_level, settings.log_path)
     store = Store(settings.db_path)
@@ -281,7 +285,7 @@ def cmd_daemon(args: argparse.Namespace) -> int:
 
 
 def cmd_add(args: argparse.Namespace) -> int:
-    settings = _load_app(args)
+    settings = _load_app(args, require_telegram=True)
     profile = _load_profile(args)
     job = parse_manual_text(args.text, url=args.url, title=args.title)
     if job is None:

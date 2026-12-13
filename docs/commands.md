@@ -68,7 +68,7 @@ python3 -m workbot version
 
 ### `config-check`
 
-Validates both TOML files. With `--imap`, also requires IMAP user and app password.
+Validates both TOML files. With `--imap`, also requires IMAP user and app password. Invalid TOML or settings exit with code 2. For `run`, `backfill`, `daemon`, and `add` with `notify.dry_run = false`, configure a Telegram chat ID and set the token environment variable named by `telegram.token_env` before running WorkBot. It no longer falls back to console delivery when live notifications are enabled.
 
 Windows:
 ```powershell
