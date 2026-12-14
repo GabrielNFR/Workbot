@@ -1,4 +1,6 @@
 import unittest
+from datetime import datetime, timezone
+from unittest.mock import patch
 
 from tests.helpers import cleanup_data_dir, make_data_dir, make_job
 from workbot.models import RulesVerdict, Score
@@ -52,6 +54,25 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(loaded.score, 80)
         self.assertEqual(loaded.fits, ["FastAPI"])
         self.assertEqual(self.store.stats()["rejected"], 1)
+
+    def test_status_updates_updated_at(self) -> None:
+        job = make_job()
+        with patch(
+            "workbot.store.utcnow",
+            return_value=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        ):
+            self.store.save_job(job)
+        first = self.store.list_jobs(limit=1)[0]["updated_at"]
+
+        with patch(
+            "workbot.store.utcnow",
+            return_value=datetime(2026, 1, 2, tzinfo=timezone.utc),
+        ):
+            self.store.set_status(job.canonical_url, "held")
+
+        second = self.store.list_jobs(limit=1)[0]["updated_at"]
+        self.assertEqual(first, "2026-01-01T00:00:00Z")
+        self.assertEqual(second, "2026-01-02T00:00:00Z")
 
     def test_notifications_and_feedback(self) -> None:
         job = make_job()

@@ -49,6 +49,7 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 | `stats` | Database counters as JSON |
 | `feedback` | Feedback counts, precision, score bands and recent 👎 jobs |
 | `reparse` | Reprocess stored raw e-mails |
+| `redispatch` | Resend held/skipped jobs under the current policy |
 | `llm-models` | List zero-priced models on the provider |
 | `fake-run` | Offline demo over the fixture |
 
@@ -145,6 +146,26 @@ python3 -m workbot reparse --rescore
 `--latest N` processes the N newest stored e-mails; `--oldest N` processes the
 N oldest. They are mutually exclusive. Neither counts jobs, only e-mails.
 
+### `redispatch (--url URL | --latest N) [--json]`
+
+Reloads held/skipped jobs, re-runs the rules gate, and sends the survivors under
+the current dispatch policy with their stored score. It does not reparse or
+rescore, and does not call the LLM. `--latest` counts eligible jobs; `--url`
+selects one canonical job URL. Stale jobs are skipped, gate failures become
+`rejected`.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd redispatch --latest 1
+.\scripts\workbot.cmd redispatch --url "https://www.upwork.com/jobs/~02..."
+```
+
+Linux:
+```bash
+python3 -m workbot redispatch --latest 1
+python3 -m workbot redispatch --url "https://www.upwork.com/jobs/~02..."
+```
+
 ## Running the pipeline
 
 ### `replay FILE [--bootstrap] [--no-llm]`
@@ -209,7 +230,8 @@ python3 -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Job descript
 ### `status`
 
 Shows database path, daemon PID, bootstrap state, last poll, last UID, mailbox UIDVALIDITY, LLM
-failures, counters, feedback counts and the latest jobs.
+failures, counters, feedback counts and the latest jobs with status, score and
+the last parse/status update timestamp.
 
 ### `stats`
 

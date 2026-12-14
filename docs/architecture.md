@@ -37,6 +37,7 @@ The daemon never opens a connection to Upwork. Only IMAP, LLM and Telegram.
 | `proposals_raw` | parser | proposal cap |
 | `posted_at`, `posted_source` | parser | age / skip |
 | `parse_version` | parser | `reparse` without downloading again |
+| `created_at`, `updated_at` | store | ordering and last parse/status change |
 
 `RulesVerdict` (`pass`/`reject` plus localized reasons and transient reason codes) and `Score` (0-100, verdict, hard-requirements flag, fits, gaps, risks, angle) are persisted per job. `Score` is `null` when the LLM is off: the alert then goes out marked as "simplified analysis" instead of inventing a number.
 

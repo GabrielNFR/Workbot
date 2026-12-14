@@ -93,15 +93,18 @@ language = "en"   # or "pt-BR"
 | Continuous loop | `.\scripts\workbot.cmd daemon` | `python3 -m workbot daemon` |
 | Stop the daemon | `.\scripts\workbot.cmd stop` | `python3 -m workbot stop` |
 | Reparse stored e-mails; optional rescore | `.\scripts\workbot.cmd reparse --rescore` | `python3 -m workbot reparse --rescore` |
+| Resend held/skipped jobs under the current policy | `.\scripts\workbot.cmd redispatch --latest 1` | `python3 -m workbot redispatch --latest 1` |
 | Mark existing mail as seen | `.\scripts\workbot.cmd backfill` | `python3 -m workbot backfill` |
 | Score a pasted job | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
-| State, PID and latest jobs | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
+| State, PID and latest jobs with score and timestamp | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
 | Counters as JSON | `.\scripts\workbot.cmd stats` | `python3 -m workbot stats` |
 | Feedback report | `.\scripts\workbot.cmd feedback` | `python3 -m workbot feedback` |
 | List zero-priced models | `.\scripts\workbot.cmd llm-models` | `python3 -m workbot llm-models` |
 | Offline demo | `.\scripts\workbot.cmd fake-run` | `python3 -m workbot fake-run` |
 
 Inside Telegram, once the daemon is running: `/job <link> <description>`, `/status`, `/stats`, `/last`, `/help`.
+
+`status` lists the latest jobs with status, score and creation timestamp. `redispatch` re-evaluates held/skipped jobs and sends them under the current policy; it does not reparse or rescore.
 
 ## Requirements profile
 
@@ -137,7 +140,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 143 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 149 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

@@ -81,6 +81,8 @@ MESSAGES = {
     "cli.reparse_done": "reprocessados {emails} e-mail(s): {inserted} nova(s), {updated} atualizada(s), {failed} com erro",
     "cli.reparse_rescore": "re-pontuadas {scored} vaga(s), {rejected} rejeitada(s)",
     "cli.reparse_llm_error": "erro de LLM no rescore: {error}",
+    "cli.redispatch_empty": "nenhuma vaga held ou skipped correspondeu",
+    "cli.redispatch_done": "redespachadas {processed} vaga(s): {alerts} alerta(s), {held} held, {skipped} pulada(s), {rejected} rejeitada(s), {duplicates} duplicada(s), {digests} resumo(s)",
     "cli.inspect_subject": "assunto",
     "cli.inspect_sender": "remetente",
     "cli.inspect_received": "recebido",

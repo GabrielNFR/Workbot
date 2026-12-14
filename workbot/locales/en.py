@@ -81,6 +81,8 @@ MESSAGES = {
     "cli.reparse_done": "reparsed {emails} e-mail(s): {inserted} new, {updated} updated, {failed} failed",
     "cli.reparse_rescore": "rescored {scored} job(s), {rejected} rejected",
     "cli.reparse_llm_error": "LLM error during rescore: {error}",
+    "cli.redispatch_empty": "no held or skipped job matched",
+    "cli.redispatch_done": "redispatched {processed} job(s): {alerts} alert(s), {held} held, {skipped} skipped, {rejected} rejected, {duplicates} duplicate(s), {digests} digest(s)",
     "cli.inspect_subject": "subject",
     "cli.inspect_sender": "sender",
     "cli.inspect_received": "received",

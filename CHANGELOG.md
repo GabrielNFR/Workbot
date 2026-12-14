@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- `workbot redispatch --url` / `--latest N` re-sends existing held/skipped jobs under the current policy with their stored score; it does not reparse or rescore.
+- `workbot status` now shows each latest job's status, score and last parse/status-update timestamp (`jobs.updated_at`, schema 2).
 - Every job that passes the rules and hard requirements now alerts immediately with its score; the digest is only the throttle overflow. Score thresholds are deprecated.
 - Prompt v5: `hard_requirements_met=false` is enforced as a skip even when the deterministic gate passes.
-- Suspected truncation (sole `no_core` rejection on a description ending in `… more`) goes to a review message with status `review`; other rejections stay `rejected`.
+- Suspected truncation (sole `no_core` rejection on a description containing `… more`) goes to a review message with status `review`; other rejections stay `rejected`.
 - Unscored jobs now obey the alert caps, and an incomplete LLM response is treated as a provider failure with fallback.
 - Detect IMAP UIDVALIDITY changes and replay the configured initial lookback without duplicate job alerts. An existing cursor without a recorded UIDVALIDITY is reset once on the first run.
 - CI now runs on `v*` tags, so the package artifact is built for version tags.

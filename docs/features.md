@@ -96,6 +96,16 @@ Every rejection stores human-readable reasons. The rules never call the network.
 - `workbot add` and `/job` create a job with `source=manual` and send it
   through the same gate, score and dispatch.
 
+## Redispatch
+
+- `workbot redispatch --url URL` or `--latest N` reloads `held`/`skipped` jobs,
+  re-runs the rules gate and sends the survivors under the current policy with
+  their stored score.
+- It does not reparse or rescore and does not call the LLM. Stale jobs are
+  skipped; gate failures become `rejected`.
+- `status` shows the latest jobs with status, score and the last
+  parse/status-update timestamp.
+
 ## Persistence
 
 SQLite with WAL and additive migrations:
@@ -153,7 +163,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 143 offline tests, no network in the suite.
+- 149 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

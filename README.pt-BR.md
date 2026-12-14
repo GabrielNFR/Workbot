@@ -93,15 +93,18 @@ language = "pt-BR"   # ou "en"
 | Loop contínuo | `.\scripts\workbot.cmd daemon` | `python3 -m workbot daemon` |
 | Para o daemon | `.\scripts\workbot.cmd stop` | `python3 -m workbot stop` |
 | Reprocessa e-mails; rescore opcional | `.\scripts\workbot.cmd reparse --rescore` | `python3 -m workbot reparse --rescore` |
+| Reenvia vagas held/skipped pela política atual | `.\scripts\workbot.cmd redispatch --latest 1` | `python3 -m workbot redispatch --latest 1` |
 | Marca o e-mail existente como visto | `.\scripts\workbot.cmd backfill` | `python3 -m workbot backfill` |
 | Pontua uma vaga colada | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
-| Estado, PID e últimas vagas | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
+| Estado, PID e últimas vagas com score e timestamp | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
 | Contadores em JSON | `.\scripts\workbot.cmd stats` | `python3 -m workbot stats` |
 | Relatório de feedback | `.\scripts\workbot.cmd feedback` | `python3 -m workbot feedback` |
 | Lista modelos de preço zero | `.\scripts\workbot.cmd llm-models` | `python3 -m workbot llm-models` |
 | Demo offline | `.\scripts\workbot.cmd fake-run` | `python3 -m workbot fake-run` |
 
 No Telegram, depois que o daemon estiver rodando: `/job <link> <descrição>`, `/status`, `/stats`, `/last`, `/help`.
+
+`status` lista as últimas vagas com status, score e timestamp de criação. `redispatch` reavalia vagas held/skipped e as envia pela política atual; não faz reparse nem rescore.
 
 ## Perfil de requisitos
 
@@ -137,7 +140,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 143 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 149 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

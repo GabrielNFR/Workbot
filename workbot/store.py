@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     fetched_at TEXT NOT NULL,
     parse_version INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'new',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    updated_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS rules (
@@ -89,7 +90,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 
 
 class Store:
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
@@ -116,6 +117,17 @@ class Store:
         if current >= self.SCHEMA_VERSION:
             return
         with self._conn:
+            if current < 2:
+                columns = {
+                    row["name"] for row in self._conn.execute("PRAGMA table_info(jobs)")
+                }
+                if columns and "updated_at" not in columns:
+                    self._conn.execute("ALTER TABLE jobs ADD COLUMN updated_at TEXT")
+                if columns:
+                    self._conn.execute(
+                        "UPDATE jobs SET updated_at = created_at "
+                        "WHERE updated_at IS NULL OR updated_at = ''"
+                    )
             self._conn.executescript(SCHEMA)
             self._conn.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
@@ -186,6 +198,7 @@ class Store:
     def save_job(self, job: Job) -> bool:
         row = job.to_row()
         row["created_at"] = to_iso(utcnow())
+        row["updated_at"] = row["created_at"]
         columns = ", ".join(row.keys())
         placeholders = ", ".join("?" for _ in row)
         try:
@@ -212,6 +225,7 @@ class Store:
         existing = self.get_job(job.canonical_url)
         if existing is None:
             row["created_at"] = to_iso(utcnow())
+            row["updated_at"] = row["created_at"]
             columns = ", ".join(row.keys())
             placeholders = ", ".join("?" for _ in row)
             with self._conn:
@@ -222,6 +236,7 @@ class Store:
             return "inserted"
 
         row.pop("fetched_at", None)
+        row["updated_at"] = to_iso(utcnow())
         assignments = ", ".join(f"{key} = ?" for key in row if key != "url")
         values = [value for key, value in row.items() if key != "url"]
         with self._conn:
@@ -242,7 +257,30 @@ class Store:
 
     def set_status(self, url: str, status: str) -> None:
         with self._conn:
-            self._conn.execute("UPDATE jobs SET status = ? WHERE url = ?", (status, url))
+            self._conn.execute(
+                "UPDATE jobs SET status = ?, updated_at = ? WHERE url = ?",
+                (status, to_iso(utcnow()), url),
+            )
+
+    def redispatch_jobs(
+        self, *, latest: int | None = None, url: str | None = None
+    ) -> list[sqlite3.Row]:
+        """Held/skipped jobs that can be sent again under the current policy."""
+        if url:
+            cursor = self._conn.execute(
+                "SELECT * FROM jobs WHERE url = ? AND status IN ('held', 'skipped')",
+                (url,),
+            )
+            return list(cursor)
+        query = (
+            "SELECT * FROM jobs WHERE status IN ('held', 'skipped') "
+            "ORDER BY created_at DESC"
+        )
+        params: tuple[int, ...] = ()
+        if latest is not None:
+            query += " LIMIT ?"
+            params = (latest,)
+        return list(self._conn.execute(query, params))
 
     def list_jobs(self, limit: int = 20, status: str | None = None) -> list[sqlite3.Row]:
         if status:

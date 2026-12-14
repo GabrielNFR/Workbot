@@ -29,6 +29,7 @@ from .notify.console import ConsoleNotifier
 from .parse.upwork_email import parse_email
 from .pipeline import Pipeline
 from .profile import Profile, ProfileError, load_profile
+from .redispatch import redispatch
 from .reparse import reparse
 from .sources import SourceError, build_imap_source
 from .sources.imap_alert import LAST_UID_KEY, UIDVALIDITY_KEY
@@ -131,6 +132,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--rescore",
         action="store_true",
         help="re-run rules and LLM score without notifying",
+    )
+    redispatch_parser = subparsers.add_parser(
+        "redispatch",
+        parents=[common],
+        help="resend held/skipped jobs under the current policy",
+    )
+    redispatch_group = redispatch_parser.add_mutually_exclusive_group(required=True)
+    redispatch_group.add_argument(
+        "--latest", type=int, help="max newest eligible jobs"
+    )
+    redispatch_group.add_argument("--url", help="one job URL")
+    redispatch_parser.add_argument(
+        "--json", action="store_true", help="print the report as JSON"
     )
     subparsers.add_parser(
         "selftest", parents=[common], help="check config, database, IMAP, Telegram and LLM"
@@ -474,6 +488,43 @@ def cmd_stop(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_redispatch(args: argparse.Namespace) -> int:
+    settings = _load_app(args, require_telegram=True)
+    profile = _load_profile(args)
+    store = Store(settings.db_path)
+    try:
+        report = redispatch(
+            store,
+            profile,
+            settings,
+            build_notifier(settings),
+            latest=args.latest,
+            url=args.url,
+        )
+    finally:
+        store.close()
+
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if report.processed == 0:
+        print(t("cli.redispatch_empty"))
+        return 0
+    print(
+        t(
+            "cli.redispatch_done",
+            processed=report.processed,
+            alerts=report.alerts,
+            held=report.held,
+            skipped=report.skipped,
+            rejected=report.rejected,
+            duplicates=report.duplicates,
+            digests=report.digests,
+        )
+    )
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     settings = _load_app(args)
     store = Store(settings.db_path)
@@ -491,7 +542,17 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(f"{t('cli.status_feedback'):<14}: {store.feedback_summary()}")
         print(f"\n{t('cli.last_jobs')}:")
         for row in store.list_jobs(limit=5):
-            print(f"  [{row['status']}] {row['title'][:70]} -> {row['url']}")
+            score = store.get_score(row["url"])
+            score_text = (
+                str(score.score)
+                if score is not None and score.score is not None
+                else "—"
+            )
+            print(
+                f"  [{row['status']} {score_text}] "
+                f"{row['updated_at'] or row['created_at']} "
+                f"{row['title'][:70]} -> {row['url']}"
+            )
     finally:
         store.close()
     return 0
@@ -654,6 +715,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_feedback(args)
         if args.command == "reparse":
             return cmd_reparse(args)
+        if args.command == "redispatch":
+            return cmd_redispatch(args)
         if args.command == "stats":
             settings = _load_app(args)
             store = Store(settings.db_path)

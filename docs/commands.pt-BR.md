@@ -51,6 +51,7 @@ perfil, fonte ou uso.
 | `stats` | Contadores do banco em JSON |
 | `feedback` | Contagens, precisão, faixas de score e vagas 👎 recentes |
 | `reparse` | Reprocessa os e-mails crus guardados |
+| `redispatch` | Reenvia vagas held/skipped pela política atual |
 | `llm-models` | Lista modelos de preço zero no provedor |
 | `fake-run` | Demo offline sobre o fixture |
 
@@ -153,6 +154,25 @@ python3 -m workbot reparse --rescore
 processa os N mais antigos. São mutuamente exclusivos. Nenhum conta vagas,
 apenas e-mails.
 
+### `redispatch (--url URL | --latest N) [--json]`
+
+Recarrega vagas held/skipped, roda o gate de regras de novo e envia as
+aprovadas pela política atual com o score guardado. Não faz reparse nem
+rescore e não chama o LLM. `--latest` conta vagas elegíveis; `--url` seleciona
+uma URL canônica. Vagas antigas são puladas; falha no gate vira `rejected`.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd redispatch --latest 1
+.\scripts\workbot.cmd redispatch --url "https://www.upwork.com/jobs/~02..."
+```
+
+Linux:
+```bash
+python3 -m workbot redispatch --latest 1
+python3 -m workbot redispatch --url "https://www.upwork.com/jobs/~02..."
+```
+
 ## Rodando o pipeline
 
 ### `replay ARQUIVO [--bootstrap] [--no-llm]`
@@ -218,7 +238,7 @@ python3 -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Descrição 
 
 Mostra caminho do banco, PID do daemon, estado de bootstrap, último poll, último
 UID, UIDVALIDITY da caixa, falhas de LLM, contadores, contagem de feedback e
-as últimas vagas.
+as últimas vagas com status, score e timestamp do último parse/status.
 
 ### `stats`
 
