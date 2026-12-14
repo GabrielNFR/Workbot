@@ -13,6 +13,7 @@
 ## 1.1.0 - 2026-12-13
 
 - Invalid TOML or settings now report a configuration error, and live notifications require Telegram instead of silently falling back to the console.
+- `workbot reparse --latest N` processes the N newest stored e-mails; `--limit N` remains the oldest N and the two are mutually exclusive.
 - `config-check --delivery` also validates Telegram/chat/token when `dry_run = false`; the default `config-check` stays static.
 - Security policy and contributing guide.
 - Docs now show the full Windows and Linux command forms; there is no installed `workbot` binary yet.

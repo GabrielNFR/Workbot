@@ -50,6 +50,7 @@ def reparse(
     store: Store,
     limit: int | None = None,
     *,
+    latest: int | None = None,
     rescore: bool = False,
     profile: Profile | None = None,
     settings: AppSettings | None = None,
@@ -68,7 +69,10 @@ def reparse(
     report = ReparseReport()
     pending: dict[str, Job] = {}
 
-    for message_id, raw, _version in store.iter_emails():
+    for message_id, raw, _version in store.iter_emails(
+        newest_first=latest is not None,
+        limit=latest if latest is not None else limit,
+    ):
         try:
             parsed = parse_email(raw)
             for job in parsed.jobs:

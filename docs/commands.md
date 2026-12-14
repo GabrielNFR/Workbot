@@ -112,7 +112,7 @@ python3 -m workbot inspect-mail samples/alerta.eml --json
 
 Use `--json` to diff two layouts or to attach an example to a bug report.
 
-### `reparse [--limit N] [--rescore]`
+### `reparse [--limit N | --latest N] [--rescore]`
 
 Walks the raw MIME payloads stored in SQLite and runs the current parser again.
 It inserts or refreshes jobs, bumps `parse_version` and never notifies.
@@ -130,6 +130,7 @@ Windows:
 ```powershell
 .\scripts\workbot.cmd reparse
 .\scripts\workbot.cmd reparse --limit 10
+.\scripts\workbot.cmd reparse --latest 2
 .\scripts\workbot.cmd reparse --rescore
 ```
 
@@ -137,8 +138,12 @@ Linux:
 ```bash
 python3 -m workbot reparse
 python3 -m workbot reparse --limit 10
+python3 -m workbot reparse --latest 2
 python3 -m workbot reparse --rescore
 ```
+
+`--latest N` processes the N newest stored e-mails; `--limit N` processes the
+N oldest. They are mutually exclusive. Neither counts jobs, only e-mails.
 
 ## Running the pipeline
 

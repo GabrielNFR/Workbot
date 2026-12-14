@@ -165,10 +165,19 @@ class Store:
                 (count, message_id),
             )
 
-    def iter_emails(self) -> Iterable[tuple[str, bytes, int]]:
-        cursor = self._conn.execute(
-            "SELECT message_id, raw_zlib, parse_version FROM emails ORDER BY received_at"
+    def iter_emails(
+        self, *, newest_first: bool = False, limit: int | None = None
+    ) -> Iterable[tuple[str, bytes, int]]:
+        order = "DESC" if newest_first else "ASC"
+        query = (
+            "SELECT message_id, raw_zlib, parse_version FROM emails "
+            f"ORDER BY received_at {order}"
         )
+        params: tuple[int, ...] = ()
+        if limit is not None:
+            query += " LIMIT ?"
+            params = (limit,)
+        cursor = self._conn.execute(query, params)
         for row in cursor:
             yield row["message_id"], zlib.decompress(row["raw_zlib"]), row["parse_version"]
 

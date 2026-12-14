@@ -120,8 +120,12 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[common],
         help="reprocess stored raw e-mails with the current parser",
     )
-    reparse_parser.add_argument(
-        "--limit", type=int, default=None, help="max e-mails to process"
+    limit_group = reparse_parser.add_mutually_exclusive_group()
+    limit_group.add_argument(
+        "--limit", type=int, default=None, help="max oldest e-mails to process"
+    )
+    limit_group.add_argument(
+        "--latest", type=int, default=None, help="max newest e-mails to process"
     )
     reparse_parser.add_argument(
         "--rescore",
@@ -342,6 +346,7 @@ def cmd_reparse(args: argparse.Namespace) -> int:
         report = reparse(
             store,
             limit=args.limit,
+            latest=args.latest,
             rescore=args.rescore,
             profile=profile,
             settings=settings,

@@ -82,6 +82,19 @@ class ReparseTests(unittest.TestCase):
             1,
         )
 
+    def test_latest_processes_newest_mail_only(self) -> None:
+        newer_raw = (FIXTURES / "real_ai_review.eml").read_bytes()
+        self.store.save_email("<old@x>", "1", "2026-12-12", self.raw, 1)
+        self.store.save_email("<new@x>", "2", "2026-12-13", newer_raw, 1)
+
+        report = reparse(self.store, latest=1)
+
+        self.assertEqual(report.emails, 1)
+        self.assertIsNotNone(
+            self.store.get_job(parse_email(newer_raw).jobs[0].canonical_url)
+        )
+        self.assertIsNone(self.store.get_job(self.job_url))
+
     def test_limit_stops_after_n_emails(self) -> None:
         self._save_email("<one@x>", "2026-12-12")
         self._save_email("<two@x>", "2026-12-13")
