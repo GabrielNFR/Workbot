@@ -16,5 +16,14 @@ class PromptTests(unittest.TestCase):
         self.assertIn('verdict "skip"', system)
 
 
+    def test_experience_uses_summary_not_fixed_seniority(self) -> None:
+        system = build_messages(make_profile(), [make_job()])[0]["content"]
+
+        self.assertNotIn("5+ years", system)
+        self.assertIn("no fixed", system)
+        self.assertIn("seniority bar", system)
+        self.assertIn("summary as the only reference", system)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,7 @@
 - Docs now explain how to start the daemon again after `stop` on Windows and Linux.
 - Digest messages now carry per-job 👍/👎 buttons, so digest feedback is stored.
 - Prompt v2: `Must have`, `Minimum Requirements` and `Pre-requisites` are an OR gate; no matching item means score ≤30 and verdict `skip`.
-- Prompt v3: experience-level matching is similar, not exact; jobs far above the freelancer summary still lose points.
+- Prompt v4: experience matching uses only the freelancer summary, with no fixed seniority examples.
 
 ## 1.0.0 - 2026-12-12
 
