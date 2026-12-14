@@ -1,14 +1,20 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 - 2026-12-14
+
+### Breaking changes
+
+- `workbot reparse --limit` was removed; use `--oldest N` for the N oldest e-mails or `--latest N` for the N newest.
+- Score thresholds no longer decide delivery. Every job that passes the rules and hard requirements alerts immediately; the digest is only the throttle overflow, and stale jobs are skipped.
+- `workbot status` latest-job lines now include status, score and last parse/status timestamp.
+
+### Features and fixes
 
 - `workbot redispatch --url` / `--latest N` re-sends existing held/skipped jobs under the current policy with their stored score; it does not reparse or rescore.
 - Feedback callbacks now use short rowid tokens, so long job URLs stay under Telegram's 64-byte `callback_data` limit; legacy URL callbacks remain accepted.
 - Failed alert sends are recorded as pending/failed and retried at the start of the next cycle; permanent Telegram 4xx errors are marked failed and not retried.
 - `workbot review --url` / `--latest N` re-checks stored rejections and moves only suspected truncation cases to `review`.
 - `workbot reparse --latest N` processes the N newest stored e-mails; `--oldest N` processes the N oldest and the two are mutually exclusive.
-- `workbot status` now shows each latest job's status, score and last parse/status-update timestamp (`jobs.updated_at`, schema 2).
-- Every job that passes the rules and hard requirements now alerts immediately with its score; the digest is only the throttle overflow. Score thresholds are deprecated.
 - Prompt v5: `hard_requirements_met=false` is enforced as a skip even when the deterministic gate passes.
 - Suspected truncation (sole `no_core` rejection on a description containing `… more`) goes to a review message with status `review`; other rejections stay `rejected`.
 - Unscored jobs now obey the alert caps, and an incomplete LLM response is treated as a provider failure with fallback.
