@@ -42,12 +42,17 @@ class ImapCursorTests(unittest.TestCase):
         self.store.kv_set("imap_last_uid", "800")
         self.store.kv_set("imap_uidvalidity", "100")
 
-    def test_records_first_epoch_without_rewinding_existing_cursor(self) -> None:
+    def test_existing_cursor_without_epoch_rewinds_once(self) -> None:
         self.store.kv_set("imap_last_uid", "800")
         connection = self.connection(b"100")
-        self.fetch(connection)
+        with self.assertLogs("workbot.sources.imap_alert", level="WARNING"):
+            self.fetch(connection)
         self.assertEqual(self.store.kv_get("imap_uidvalidity"), "100")
-        connection.uid.assert_called_once_with("SEARCH", None, "UID 801:*")
+        self.assertEqual(self.store.kv_get("imap_last_uid"), "0")
+        self.assertTrue(connection.uid.call_args_list[0].args[2].startswith("(SINCE "))
+        with self.assertNoLogs("workbot.sources.imap_alert", level="WARNING"):
+            self.fetch(connection)
+        self.assertEqual(self.store.kv_get("imap_last_uid"), "0")
 
     def test_same_or_missing_epoch_keeps_cursor(self) -> None:
         self.set_cursor()

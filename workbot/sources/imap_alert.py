@@ -38,7 +38,7 @@ class ImapAlertSource:
             )
 
         last_uid = int(self.store.kv_get(LAST_UID_KEY) or 0)
-        previous_epoch = self.store.kv_get(UIDVALIDITY_KEY)
+        previous_epoch = self.store.kv_get(UIDVALIDITY_KEY) or None
         jobs: list[Job] = []
 
         try:
@@ -56,8 +56,15 @@ class ImapAlertSource:
                     else None
                 )
                 epoch_changed = bool(epoch and previous_epoch and epoch != previous_epoch)
+                # A cursor written by an older version has no recorded
+                # UIDVALIDITY. Replay the lookback once so an upgrade also
+                # recovers mail missed after an earlier epoch change.
+                epoch_missing = bool(epoch and not previous_epoch and last_uid > 0)
                 if epoch_changed:
                     LOGGER.warning(t("imap.uidvalidity_changed", old=previous_epoch, new=epoch))
+                elif epoch_missing:
+                    LOGGER.warning(t("imap.uidvalidity_initial", uid=last_uid))
+                if epoch_changed or epoch_missing:
                     last_uid = 0
                 highest_uid = last_uid
 
@@ -80,7 +87,7 @@ class ImapAlertSource:
         updates = {}
         if epoch is not None and epoch != previous_epoch:
             updates[UIDVALIDITY_KEY] = epoch
-        if epoch_changed or highest_uid > last_uid:
+        if epoch_changed or epoch_missing or highest_uid > last_uid:
             updates[LAST_UID_KEY] = str(highest_uid)
         if updates:
             self.store.kv_set_many(updates)

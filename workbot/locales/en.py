@@ -61,6 +61,7 @@ MESSAGES = {
     "cli.status_uid": "last UID",
     "cli.status_uidvalidity": "UIDVALIDITY",
     "imap.uidvalidity_changed": "IMAP: UIDVALIDITY changed from {old} to {new}; replaying the initial lookback.",
+    "imap.uidvalidity_initial": "IMAP: no stored UIDVALIDITY and cursor {uid} exists; replaying the initial lookback once.",
     "cli.status_fail": "LLM failures",
     "cli.status_stats": "stats",
     "cli.status_feedback": "feedback",

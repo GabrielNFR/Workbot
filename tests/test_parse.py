@@ -68,9 +68,18 @@ class ParseFixtureTests(unittest.TestCase):
         self.assertEqual(parsed.jobs[0].posted_source, "email_date")
 
     def test_absolute_date_is_stale_two_days_later(self) -> None:
-        raw = FIXTURE_EMAIL.read_bytes().replace(b"Posted 2 hours ago", b"Posted Sat, Dec 12")
+        raw = (
+            FIXTURE_EMAIL.read_bytes()
+            .replace(
+                b"Tue, 08 Dec 2026 22:00:00 +0000",
+                b"Sun, 13 Dec 2026 22:00:00 +0000",
+            )
+            .replace(b"Posted 2 hours ago", b"Posted Sat, Dec 12")
+        )
         checked = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
         job = parse_email(raw, now=checked).jobs[0]
+        assert job.posted_at is not None
+        self.assertEqual(job.posted_at.date().isoformat(), "2026-12-12")
         self.assertEqual(job.posted_source, "absolute_date_estimate")
         self.assertTrue(stale(job, 12, now=checked))
 

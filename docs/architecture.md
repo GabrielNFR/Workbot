@@ -45,11 +45,13 @@ The daemon never opens a connection to Upwork. Only IMAP, LLM and Telegram.
 ### F1 - normal cycle
 
 1. `fetch()` looks for new UIDs (`UID n:*`), downloads RFC822 and stores the compressed MIME; dedupe by `Message-ID` (or a content digest when missing).
-   When `UIDVALIDITY` changes, discard the stale UID cursor and search the configured initial lookback again.
+   When `UIDVALIDITY` changes, or when an older cursor has no recorded `UIDVALIDITY`, discard the stale cursor and search the initial lookback again.
 2. The parser produces `Job[]`; dedupe by job id.
 3. Every new job goes through the gate: budget, dealbreakers, core skill, client, proposals.
 4. Survivors go to the LLM in batches of 8. The chain tries the pinned free model, then the `openrouter/free` router, and only then the paid provider. The prompt carries headline, freelancer summary (level and proof), floors, core/strong/avoid skills and dealbreakers.
 5. Dispatch: alert, hold for a digest, or drop. Feedback goes to SQLite.
+
+Relative posting times are measured from the e-mail's Date header, not the poll time. Date-only labels use the end of the indicated local date (never later than the receipt time); if a posting label cannot be read, the e-mail Date is used as a fallback. The parser records which estimate it used.
 
 ### F2 - manual
 
@@ -60,11 +62,6 @@ The daemon never opens a connection to Upwork. Only IMAP, LLM and Telegram.
 IMAP is stateful: e-mails do not expire. On the next start everything is processed; jobs older than `max_job_age_hours` do not become an individual alert, only a digest line.
 
 ### F4 - first run
-
-Relative posting times are measured from the e-mail's Date header, not the
-poll time. Date-only labels use the end of the indicated local date (never
-later than the receipt time); if a posting label cannot be read, the e-mail
-Date is used as a fallback. The parser records which estimate it used.
 
 `backfill` marks everything as seen without notifying. Only the next e-mail produces an alert, which avoids a burst of messages on the first run.
 
