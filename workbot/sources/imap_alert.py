@@ -8,11 +8,13 @@ still catches up on the next start.
 from __future__ import annotations
 
 import email
+import hashlib
 import imaplib
 import logging
 from datetime import timedelta
 
 from ..config import ImapSettings, resolve_secret
+from ..i18n import t
 from ..models import Job, utcnow
 from ..parse.upwork_email import PARSE_VERSION, parse_email
 from ..store import Store
@@ -20,6 +22,7 @@ from . import SourceError
 
 LOGGER = logging.getLogger(__name__)
 LAST_UID_KEY = "imap_last_uid"
+UIDVALIDITY_KEY = "imap_uidvalidity"
 
 
 class ImapAlertSource:
@@ -35,8 +38,8 @@ class ImapAlertSource:
             )
 
         last_uid = int(self.store.kv_get(LAST_UID_KEY) or 0)
+        previous_epoch = self.store.kv_get(UIDVALIDITY_KEY)
         jobs: list[Job] = []
-        highest_uid = last_uid
 
         try:
             with imaplib.IMAP4_SSL(self.settings.host, self.settings.port) as connection:
@@ -44,6 +47,19 @@ class ImapAlertSource:
                 status, _ = connection.select(self.settings.mailbox, readonly=True)
                 if status != "OK":
                     raise SourceError(f"could not open folder {self.settings.mailbox}")
+
+                _, response = connection.response("UIDVALIDITY")
+                raw_epoch = response[0] if response else None
+                epoch = (
+                    str(int(raw_epoch))
+                    if raw_epoch and raw_epoch.isdigit() and int(raw_epoch) > 0
+                    else None
+                )
+                epoch_changed = bool(epoch and previous_epoch and epoch != previous_epoch)
+                if epoch_changed:
+                    LOGGER.warning(t("imap.uidvalidity_changed", old=previous_epoch, new=epoch))
+                    last_uid = 0
+                highest_uid = last_uid
 
                 uids = self._search(connection, last_uid)
                 if uids:
@@ -61,8 +77,13 @@ class ImapAlertSource:
         except OSError as exc:
             raise SourceError(f"IMAP network failure: {exc}") from exc
 
-        if highest_uid > last_uid:
-            self.store.kv_set(LAST_UID_KEY, str(highest_uid))
+        updates = {}
+        if epoch is not None and epoch != previous_epoch:
+            updates[UIDVALIDITY_KEY] = epoch
+        if epoch_changed or highest_uid > last_uid:
+            updates[LAST_UID_KEY] = str(highest_uid)
+        if updates:
+            self.store.kv_set_many(updates)
         return jobs
 
     def _search(self, connection: imaplib.IMAP4_SSL, last_uid: int) -> list[bytes]:
@@ -101,7 +122,11 @@ class ImapAlertSource:
         if not self._matches(message):
             return []
 
-        message_id = (message.get("Message-ID") or f"uid:{uid}").strip()
+        # UIDs are only unique within a mailbox epoch. When the sender supplies
+        # no Message-ID, dedupe identical messages by bytes, not the reused UID.
+        message_id = (message.get("Message-ID") or "").strip()
+        if not message_id:
+            message_id = f"sha256:{hashlib.sha256(raw).hexdigest()}"
         received_at = message.get("Date")
         if not self.store.save_email(message_id, uid, received_at, raw, PARSE_VERSION):
             LOGGER.debug("IMAP: e-mail %s already processed", message_id)

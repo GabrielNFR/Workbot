@@ -207,7 +207,8 @@ python3 -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Descrição 
 ### `status`
 
 Mostra caminho do banco, PID do daemon, estado de bootstrap, último poll, último
-UID, falhas de LLM, contadores, contagem de feedback e as últimas vagas.
+UID, UIDVALIDITY da caixa, falhas de LLM, contadores, contagem de feedback e
+as últimas vagas.
 
 ### `stats`
 

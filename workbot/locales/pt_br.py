@@ -59,6 +59,8 @@ MESSAGES = {
     "cli.status_boot": "bootstrapped",
     "cli.status_poll": "último poll",
     "cli.status_uid": "último UID",
+    "cli.status_uidvalidity": "UIDVALIDITY",
+    "imap.uidvalidity_changed": "IMAP: UIDVALIDITY mudou de {old} para {new}; repetindo a busca inicial.",
     "cli.status_fail": "falhas LLM",
     "cli.status_stats": "stats",
     "cli.status_feedback": "feedback",
