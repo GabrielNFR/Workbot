@@ -20,7 +20,7 @@ from .extract import (
 )
 from .htmltext import Segment, segments_from_html, segments_from_text
 
-PARSE_VERSION = 2
+PARSE_VERSION = 3
 DESCRIPTION_STOP = re.compile(
     r"\b(?:View job details|You received this email|Unsubscribe|This email was sent)\b",
     re.IGNORECASE,
@@ -92,9 +92,16 @@ def parse_email(raw: bytes, *, now: datetime | None = None) -> ParsedEmail:
     received_at = _received_at(message)
 
     html, text = _collect_bodies(message)
-    segments: list[Segment] = segments_from_html(html) if html.strip() else []
-    if not segments and text.strip():
-        segments = segments_from_text(text)
+    html_segments = segments_from_html(html) if html.strip() else []
+    text_segments = segments_from_text(text) if text.strip() else []
+    segments = html_segments or text_segments
+    one_job = len({segment.url for segment in segments}) == 1
+    text_by_url: dict[str, list[str]] = {}
+    # Plain-text job links may come before or after their date labels. Do not
+    # use a second MIME part to assign dates across multiple jobs.
+    if html_segments and one_job:
+        for text_segment in text_segments:
+            text_by_url.setdefault(text_segment.url, []).append(text_segment.text)
 
     notes: list[str] = []
     if not segments:
@@ -103,7 +110,10 @@ def parse_email(raw: bytes, *, now: datetime | None = None) -> ParsedEmail:
     jobs: list[Job] = []
     by_url: dict[str, Job] = {}
     for segment in segments:
-        job = job_from_segment(segment, received_at, now=now)
+        posting_context = tuple(text_by_url.get(segment.url, ()))
+        if one_job and segment.preamble:
+            posting_context += (segment.preamble,)
+        job = job_from_segment(segment, received_at, now=now, posting_context=posting_context)
         if job is None:
             continue
         existing = by_url.get(job.canonical_url)
@@ -124,7 +134,11 @@ def parse_email(raw: bytes, *, now: datetime | None = None) -> ParsedEmail:
 
 
 def job_from_segment(
-    segment: Segment, received_at: datetime | None, *, now: datetime | None = None
+    segment: Segment,
+    received_at: datetime | None,
+    *,
+    now: datetime | None = None,
+    posting_context: tuple[str, ...] = (),
 ) -> Job | None:
     structured = segment.text
     lines = [line.strip() for line in structured.splitlines() if line.strip()]
@@ -134,7 +148,13 @@ def job_from_segment(
     body = _clean_description(" ".join(lines))
     title = choose_title(lines)
     budget_min, budget_max, job_type, budget_raw = extract_budget(structured)
-    posted_at, posted_source = extract_posted_at(structured, now=now or received_at)
+    posted_at, posted_source = extract_posted_at(structured, now=received_at or now)
+    for fallback_text in posting_context:
+        if posted_at is not None:
+            break
+        posted_at, posted_source = extract_posted_at(fallback_text, now=received_at or now)
+    if posted_at is None and received_at is not None:
+        posted_at, posted_source = received_at, "email_date"
 
     return Job(
         source="imap_alert",

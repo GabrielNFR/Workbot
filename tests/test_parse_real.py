@@ -12,6 +12,8 @@ class RealAlertTests(unittest.TestCase):
         self.assertEqual(len(parsed.jobs), 1)
         job = parsed.jobs[0]
 
+        self.assertIsNotNone(job.posted_at)
+        self.assertEqual(job.posted_source, "absolute_date_estimate")
         self.assertIn("HIPAA", job.title)
         self.assertIn("\u2013", job.title)  # en dash survives the parser
         self.assertEqual(job.job_type, "fixed")
@@ -27,6 +29,8 @@ class RealAlertTests(unittest.TestCase):
         self.assertEqual(len(parsed.jobs), 1)
         job = parsed.jobs[0]
 
+        self.assertIsNotNone(job.posted_at)
+        self.assertEqual(job.posted_source, "absolute_date_estimate")
         self.assertIn("Senior Software Engineer", job.title)
         self.assertEqual(job.job_type, "hourly")
         self.assertEqual((job.budget_min_usd, job.budget_max_usd), (20.0, 40.0))

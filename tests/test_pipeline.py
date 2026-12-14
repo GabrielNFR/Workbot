@@ -1,8 +1,12 @@
 import json
 import os
 import unittest
+from dataclasses import replace
+from datetime import datetime, timezone
+from unittest.mock import patch
 
 from tests.helpers import (
+    FIXTURE_EMAIL,
     cleanup_data_dir,
     make_data_dir,
     make_job,
@@ -14,6 +18,7 @@ from workbot.analyze.llm import LlmClient
 from workbot.config import LlmSettings
 from workbot.dispatch import Dispatcher
 from workbot.http import HttpError
+from workbot.parse.upwork_email import parse_email
 from workbot.pipeline import Pipeline
 from workbot.store import Store
 
@@ -77,6 +82,24 @@ class PipelineTests(unittest.TestCase):
         request = request or (lambda url, **kwargs: _chat_payload(kwargs["payload"]))
         llm = LlmClient(self.settings.llm, request=request)
         return Pipeline(self.settings, self.profile, self.store, self.notifier, llm=llm)
+
+    def test_dated_alert_is_held_instead_of_notified(self) -> None:
+        raw = FIXTURE_EMAIL.read_bytes().replace(
+            b"Tue, 08 Dec 2026 22:00:00 +0000",
+            b"Sun, 13 Dec 2026 22:00:00 +0000",
+        ).replace(b"Posted 2 hours ago", b"Posted Sat, Dec 12")
+        checked = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
+        self.settings = replace(
+            self.settings, gates=replace(self.settings.gates, max_job_age_hours=12)
+        )
+        (job, _) = parse_email(raw, now=checked).jobs
+
+        with patch("workbot.models.utcnow", return_value=checked):
+            report = self._pipeline().process([job], now=checked)
+
+        self.assertEqual(report.held, 1)
+        self.assertEqual(report.alerts, 0)
+        self.assertEqual(self.notifier.alerts, [])
 
     def test_first_run_bootstraps_without_notifying(self) -> None:
         report = self._pipeline().process([make_job()], bootstrap=True)
