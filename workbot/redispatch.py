@@ -26,6 +26,7 @@ class RedispatchReport:
     skipped: int = 0
     rejected: int = 0
     duplicates: int = 0
+    failed: int = 0
     digests: int = 0
 
     def as_dict(self) -> dict[str, int]:
@@ -36,6 +37,7 @@ class RedispatchReport:
             "skipped": self.skipped,
             "rejected": self.rejected,
             "duplicates": self.duplicates,
+            "failed": self.failed,
             "digests": self.digests,
         }
 
@@ -73,5 +75,6 @@ def redispatch(
     report.held = tally.held
     report.skipped = tally.skipped
     report.duplicates = tally.duplicates
+    report.failed = tally.failed
     report.digests = dispatcher.flush_digest()
     return report

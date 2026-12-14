@@ -141,7 +141,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 153 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 158 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

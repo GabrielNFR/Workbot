@@ -16,6 +16,7 @@ DIGEST = "digest"
 SKIP = "skip"
 HELD = "held"
 DUPLICATE = "duplicate"
+FAILED = "failed"
 
 
 @dataclass
@@ -25,6 +26,7 @@ class DispatchTally:
     skipped: int = 0
     duplicates: int = 0
     held: int = 0
+    failed: int = 0
 
     def add(self, action: str) -> None:
         mapping = {
@@ -33,6 +35,7 @@ class DispatchTally:
             SKIP: "skipped",
             HELD: "held",
             DUPLICATE: "duplicates",
+            FAILED: "failed",
         }
         attribute = mapping.get(action)
         if attribute:
@@ -62,6 +65,31 @@ class Dispatcher:
             self.store.set_status(url, HELD)
             return HELD
         return self._notify(job, score, signals, ALERT)
+
+    def retry_pending(self) -> int:
+        """Retry alert rows that were pending or failed transiently."""
+        sent = 0
+        for row in self.store.pending_alert_notifications():
+            job = self.store.get_job(row["url"])
+            if job is None:
+                continue
+            try:
+                self.notifier.send_alert(
+                    Alert(job=job, score=self.store.get_score(job.canonical_url))
+                )
+            except Exception as exc:
+                transient = _is_transient(exc)
+                self.store.set_notification_status(
+                    row["id"], "failed" if transient else "failed_permanent"
+                )
+                self.store.set_status(
+                    job.canonical_url, "pending" if transient else "failed"
+                )
+                continue
+            self.store.set_notification_status(row["id"], "sent")
+            self.store.set_status(job.canonical_url, "notified")
+            sent += 1
+        return sent
 
     def flush_digest(self, *, force: bool = False) -> int:
         rows = self.store.list_jobs(limit=30, status=HELD)
@@ -100,9 +128,22 @@ class Dispatcher:
     def _notify(
         self, job: Job, score: Score | None, signals: list[str], kind: str
     ) -> str:
-        self.notifier.send_alert(Alert(job=job, score=score, signals=signals))
-        self.store.record_notification(job.canonical_url, "telegram", kind)
-        self.store.set_status(job.canonical_url, "notified")
+        url = job.canonical_url
+        notification_id = self.store.record_notification(
+            url, "telegram", kind, status="pending"
+        )
+        self.store.set_status(url, "pending")
+        try:
+            self.notifier.send_alert(Alert(job=job, score=score, signals=signals))
+        except Exception as exc:
+            transient = _is_transient(exc)
+            self.store.set_notification_status(
+                notification_id, "failed" if transient else "failed_permanent"
+            )
+            self.store.set_status(url, "pending" if transient else "failed")
+            return FAILED
+        self.store.set_notification_status(notification_id, "sent")
+        self.store.set_status(url, "notified")
         return kind
 
     def _throttled(self) -> bool:
@@ -116,3 +157,10 @@ class Dispatcher:
             now - timedelta(minutes=self.settings.notify.burst_window_min), kind=ALERT
         )
         return burst >= self.settings.notify.burst_count
+
+
+def _is_transient(exc: Exception) -> bool:
+    status = getattr(exc, "status", None)
+    if isinstance(status, int):
+        return status == 429 or status >= 500
+    return True

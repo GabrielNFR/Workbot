@@ -47,6 +47,18 @@ class FakeSource:
         return list(self.jobs)
 
 
+class FlakyNotifier(FakeNotifier):
+    def __init__(self) -> None:
+        super().__init__()
+        self.attempts = 0
+
+    def send_alert(self, alert) -> None:
+        self.attempts += 1
+        if self.attempts == 1:
+            raise HttpError(429, "tente de novo")
+        super().send_alert(alert)
+
+
 def _chat_payload(payload, score=90):
     urls = [item["url"] for item in json.loads(payload["messages"][1]["content"])["jobs"]]
     content = json.dumps(
@@ -83,6 +95,30 @@ class PipelineTests(unittest.TestCase):
         request = request or (lambda url, **kwargs: _chat_payload(kwargs["payload"]))
         llm = LlmClient(self.settings.llm, request=request)
         return Pipeline(self.settings, self.profile, self.store, self.notifier, llm=llm)
+
+    def test_failed_alert_is_retried_next_cycle(self) -> None:
+        self.store.kv_set("bootstrapped", "1")
+        notifier = FlakyNotifier()
+        job = make_job()
+        source = FakeSource([job])
+        pipeline = Pipeline(
+            self.settings,
+            self.profile,
+            self.store,
+            notifier,
+            llm=LlmClient(self.settings.llm, request=lambda url, **kwargs: _chat_payload(kwargs["payload"])),
+        )
+
+        first = pipeline.run_once(source)
+        second = pipeline.run_once(source)
+
+        self.assertEqual(first.failed, 1)
+        self.assertEqual(second.retried, 1)
+        self.assertEqual(notifier.attempts, 2)
+        self.assertEqual(len(notifier.alerts), 1)
+        self.assertEqual(
+            self.store.list_jobs(status="notified")[0]["url"], job.canonical_url
+        )
 
     def test_partial_llm_response_does_not_save_a_score(self) -> None:
         jobs = [make_job(), make_job()]

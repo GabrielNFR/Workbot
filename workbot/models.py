@@ -113,6 +113,7 @@ class Job:
     posted_source: str = "unknown"
     fetched_at: datetime = field(default_factory=utcnow)
     parse_version: int = 0
+    rowid: int | None = None
 
     def __post_init__(self) -> None:
         self.canonical_url = canonicalize(self.url) or self.url
@@ -158,6 +159,7 @@ class Job:
         import json
 
         client = Client.from_dict(json.loads(row["client_json"] or "{}"))
+        rowid = row["rowid"] if "rowid" in row.keys() else None
         return cls(
             source=row["source"],
             url=row["url"],
@@ -176,6 +178,7 @@ class Job:
             posted_source=row["posted_source"] or "unknown",
             fetched_at=from_iso(row["fetched_at"]) or utcnow(),
             parse_version=row["parse_version"] or 0,
+            rowid=rowid,
         )
 
     def index_text(self) -> str:

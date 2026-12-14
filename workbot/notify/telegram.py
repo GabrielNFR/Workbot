@@ -14,6 +14,16 @@ def _escape(text: str) -> str:
     return html.escape(text or "", quote=False)
 
 
+def _callback_token(job: Any) -> str:
+    """Keep callback_data well under Telegram's 64-byte limit.
+
+    New cards use the SQLite rowid; legacy cards keep the full URL and are
+    still accepted by the callback handler.
+    """
+    rowid = getattr(job, "rowid", None)
+    return str(rowid) if rowid is not None else job.canonical_url
+
+
 class TelegramNotifier:
     def __init__(
         self,
@@ -65,11 +75,11 @@ class TelegramNotifier:
             [
                 {
                     "text": self._t("notify.good"),
-                    "callback_data": f"fb:up:{job.canonical_url}",
+                    "callback_data": f"fb:up:{_callback_token(job)}",
                 },
                 {
                     "text": self._t("notify.bad"),
-                    "callback_data": f"fb:down:{job.canonical_url}",
+                    "callback_data": f"fb:down:{_callback_token(job)}",
                 },
             ],
         ]
@@ -92,11 +102,11 @@ class TelegramNotifier:
                 [
                     {
                         "text": f"{self._t('notify.good')} {index}",
-                        "callback_data": f"fb:up:{alert.job.canonical_url}",
+                        "callback_data": f"fb:up:{_callback_token(alert.job)}",
                     },
                     {
                         "text": f"{self._t('notify.bad')} {index}",
-                        "callback_data": f"fb:down:{alert.job.canonical_url}",
+                        "callback_data": f"fb:down:{_callback_token(alert.job)}",
                     },
                 ]
             )

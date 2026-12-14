@@ -203,16 +203,25 @@ class Store:
         placeholders = ", ".join("?" for _ in row)
         try:
             with self._conn:
-                self._conn.execute(
+                cursor = self._conn.execute(
                     f"INSERT INTO jobs({columns}) VALUES({placeholders})",
                     tuple(row.values()),
                 )
+            job.rowid = cursor.lastrowid
             return True
         except sqlite3.IntegrityError:
             return False
 
     def get_job(self, url: str) -> Job | None:
-        row = self._conn.execute("SELECT * FROM jobs WHERE url = ?", (url,)).fetchone()
+        row = self._conn.execute(
+            "SELECT rowid, * FROM jobs WHERE url = ?", (url,)
+        ).fetchone()
+        return Job.from_row(row) if row else None
+
+    def get_job_by_rowid(self, rowid: int) -> Job | None:
+        row = self._conn.execute(
+            "SELECT rowid, * FROM jobs WHERE rowid = ?", (rowid,)
+        ).fetchone()
         return Job.from_row(row) if row else None
 
     def upsert_job(self, job: Job) -> str:
@@ -229,10 +238,11 @@ class Store:
             columns = ", ".join(row.keys())
             placeholders = ", ".join("?" for _ in row)
             with self._conn:
-                self._conn.execute(
+                cursor = self._conn.execute(
                     f"INSERT INTO jobs({columns}) VALUES({placeholders})",
                     tuple(row.values()),
                 )
+            job.rowid = cursor.lastrowid
             return "inserted"
 
         row.pop("fetched_at", None)
@@ -268,11 +278,12 @@ class Store:
         """Stored rejections eligible for the truncation-review check."""
         if url:
             cursor = self._conn.execute(
-                "SELECT * FROM jobs WHERE url = ? AND status = 'rejected'", (url,)
+                "SELECT rowid, * FROM jobs WHERE url = ? AND status = 'rejected'",
+                (url,),
             )
             return list(cursor)
         query = (
-            "SELECT * FROM jobs WHERE status = 'rejected' "
+            "SELECT rowid, * FROM jobs WHERE status = 'rejected' "
             "ORDER BY created_at DESC"
         )
         params: tuple[int, ...] = ()
@@ -287,12 +298,12 @@ class Store:
         """Held/skipped jobs that can be sent again under the current policy."""
         if url:
             cursor = self._conn.execute(
-                "SELECT * FROM jobs WHERE url = ? AND status IN ('held', 'skipped')",
+                "SELECT rowid, * FROM jobs WHERE url = ? AND status IN ('held', 'skipped')",
                 (url,),
             )
             return list(cursor)
         query = (
-            "SELECT * FROM jobs WHERE status IN ('held', 'skipped') "
+            "SELECT rowid, * FROM jobs WHERE status IN ('held', 'skipped') "
             "ORDER BY created_at DESC"
         )
         params: tuple[int, ...] = ()
@@ -304,12 +315,12 @@ class Store:
     def list_jobs(self, limit: int = 20, status: str | None = None) -> list[sqlite3.Row]:
         if status:
             cursor = self._conn.execute(
-                "SELECT * FROM jobs WHERE status = ? ORDER BY created_at DESC LIMIT ?",
+                "SELECT rowid, * FROM jobs WHERE status = ? ORDER BY created_at DESC LIMIT ?",
                 (status, limit),
             )
         else:
             cursor = self._conn.execute(
-                "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,)
+                "SELECT rowid, * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,)
             )
         return list(cursor)
 
@@ -374,18 +385,36 @@ class Store:
 
     def record_notification(
         self, url: str, channel: str, kind: str, status: str = "sent"
-    ) -> None:
+    ) -> int:
         with self._conn:
-            self._conn.execute(
+            cursor = self._conn.execute(
                 "INSERT INTO notifications(url, channel, kind, status, created_at) "
                 "VALUES(?, ?, ?, ?, ?)",
                 (url, channel, kind, status, to_iso(utcnow())),
             )
+        return int(cursor.lastrowid)
+
+    def set_notification_status(self, notification_id: int, status: str) -> None:
+        with self._conn:
+            self._conn.execute(
+                "UPDATE notifications SET status = ? WHERE id = ?",
+                (status, notification_id),
+            )
+
+    def pending_alert_notifications(self) -> list[sqlite3.Row]:
+        return list(
+            self._conn.execute(
+                "SELECT n.id, n.url, n.status FROM notifications n "
+                "JOIN jobs j ON j.url = n.url "
+                "WHERE n.kind = 'alert' AND n.status IN ('pending', 'failed') "
+                "AND j.status IN ('new', 'pending') ORDER BY n.id ASC"
+            )
+        )
 
     def count_notifications(
         self, since: datetime, kind: str | None = None, channel: str | None = None
     ) -> int:
-        clauses = ["created_at >= ?"]
+        clauses = ["created_at >= ?", "status = 'sent'"]
         params: list[Any] = [to_iso(since)]
         if kind:
             clauses.append("kind = ?")
@@ -451,8 +480,14 @@ class Store:
 
         return {
             "jobs": scalar("SELECT COUNT(*) FROM jobs"),
-            "alerts": scalar("SELECT COUNT(*) FROM notifications WHERE kind = 'alert'"),
-            "digests": scalar("SELECT COUNT(*) FROM notifications WHERE kind = 'digest'"),
+            "alerts": scalar(
+                "SELECT COUNT(*) FROM notifications "
+                "WHERE kind = 'alert' AND status = 'sent'"
+            ),
+            "digests": scalar(
+                "SELECT COUNT(*) FROM notifications "
+                "WHERE kind = 'digest' AND status = 'sent'"
+            ),
             "rejected": scalar("SELECT COUNT(*) FROM rules WHERE verdict = 'reject'"),
             "scored": scalar("SELECT COUNT(*) FROM scores WHERE score IS NOT NULL"),
         }

@@ -90,6 +90,12 @@ Every rejection stores human-readable reasons. The rules never call the network.
 - Telegram cards with score, budget, client signals, fits, risks, direct link
   and feedback buttons.
 - Digest message with a list of jobs and per-job 👍/👎 buttons.
+- Feedback buttons use short SQLite rowid callback tokens, comfortably under
+  Telegram's 64-byte `callback_data` limit. Legacy URL callbacks already sent
+  are still accepted.
+- Failed alerts are recorded as `pending`/`failed` and retried at the start of
+  the next cycle. Permanent Telegram 4xx errors become `failed_permanent` and
+  are not retried.
 - Commands `/job`, `/status`, `/stats`, `/last`, `/help`.
 - Console notifier for dry-run, replay and tests.
 
@@ -118,11 +124,11 @@ SQLite with WAL and additive migrations:
 | `jobs` | Normalized job fields, status |
 | `rules` | Gate verdict and reasons per job |
 | `scores` | LLM score, fits, gaps, risks, angle, provider |
-| `notifications` | Channel, kind, timestamp |
+| `notifications` | Channel, kind, status (`pending`, `failed`, `failed_permanent`, `sent`) and timestamp |
 | `feedback` | 👍/👎 per job |
 | `meta` | Key/value state (UID cursor, bootstrap, offsets) |
 
-Job states: `new`, `seen`, `rejected`, `review`, `notified`, `held`, `digested`, `skipped`.
+Job states: `new`, `seen`, `rejected`, `review`, `pending`, `failed`, `notified`, `held`, `digested`, `skipped`.
 
 ## Languages
 
@@ -165,7 +171,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 153 offline tests, no network in the suite.
+- 158 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

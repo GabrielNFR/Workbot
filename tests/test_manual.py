@@ -60,6 +60,13 @@ class TelegramCommandsTests(unittest.TestCase):
         self.assertEqual(client.acks, [("cb-1", "noted")])
         self.assertEqual(self.store.kv_get(commands.offset_key), "8")
 
+    def test_rowid_callback_is_stored(self) -> None:
+        self.assertIsNotNone(self.job.rowid)
+        data = f"fb:down:{self.job.rowid}"
+        self._commands(self._update(data))
+
+        self.assertEqual(self.store.feedback_summary(), {"down": 1})
+
     def test_unauthorized_chat_is_ignored(self) -> None:
         data = f"fb:up:{self.job.canonical_url}"
         self._commands(self._update(data, chat_id=99))

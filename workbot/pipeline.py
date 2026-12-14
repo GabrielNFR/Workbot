@@ -32,6 +32,8 @@ class RunReport:
     held: int = 0
     skipped: int = 0
     duplicates: int = 0
+    failed: int = 0
+    retried: int = 0
     bootstrap: bool = False
     llm_provider: str | None = None
     llm_error: str | None = None
@@ -48,6 +50,8 @@ class RunReport:
             "held": self.held,
             "skipped": self.skipped,
             "duplicates": self.duplicates,
+            "failed": self.failed,
+            "retried": self.retried,
             "bootstrap": self.bootstrap,
             "llm_provider": self.llm_provider,
             "llm_error": self.llm_error,
@@ -74,7 +78,9 @@ class Pipeline:
     def run_once(self, source: Any) -> RunReport:
         jobs = source.fetch()
         bootstrap = self.store.kv_get("bootstrapped") is None
+        retried = 0 if bootstrap else self.dispatcher.retry_pending()
         report = self.process(jobs, bootstrap=bootstrap)
+        report.retried = retried
         if bootstrap:
             self.store.kv_set("bootstrapped", "1")
         return report
@@ -156,6 +162,7 @@ class Pipeline:
         report.skipped = tally.skipped
         report.duplicates = tally.duplicates
         report.held = tally.held
+        report.failed = tally.failed
         report.digests = self.dispatcher.flush_digest()
         self._touch(now)
         return report

@@ -4,6 +4,7 @@ from datetime import timedelta
 from tests.helpers import cleanup_data_dir, make_data_dir, make_job, make_settings
 from workbot.config import NotifySettings
 from workbot.dispatch import Dispatcher
+from workbot.http import HttpError
 from workbot.models import Score, utcnow
 from workbot.store import Store
 
@@ -24,6 +25,20 @@ class FakeNotifier:
         self.texts.append(text)
 
 
+class FlakyNotifier(FakeNotifier):
+    def __init__(self, status: int = 429, failures: int = 1) -> None:
+        super().__init__()
+        self.status = status
+        self.failures = failures
+        self.attempts = 0
+
+    def send_alert(self, alert) -> None:
+        self.attempts += 1
+        if self.attempts <= self.failures:
+            raise HttpError(self.status, "falha")
+        super().send_alert(alert)
+
+
 class DispatchTests(unittest.TestCase):
     def setUp(self) -> None:
         self.data_dir = make_data_dir()
@@ -38,6 +53,60 @@ class DispatchTests(unittest.TestCase):
 
     def _persist(self, job) -> None:
         self.store.save_job(job)
+
+    def test_transient_send_failure_is_retried(self) -> None:
+        notifier = FlakyNotifier(status=429, failures=1)
+        dispatcher = Dispatcher(notifier, self.store, self.settings)
+        job = make_job()
+        self._persist(job)
+
+        self.assertEqual(dispatcher.handle(job, Score(80, "apply"), []), "failed")
+        self.assertEqual(
+            self.store._conn.execute(
+                "SELECT status FROM notifications WHERE url = ?", (job.canonical_url,)
+            ).fetchone()["status"],
+            "failed",
+        )
+        self.assertEqual(
+            self.store._conn.execute(
+                "SELECT status FROM jobs WHERE url = ?", (job.canonical_url,)
+            ).fetchone()["status"],
+            "pending",
+        )
+
+        self.assertEqual(dispatcher.retry_pending(), 1)
+        self.assertEqual(notifier.attempts, 2)
+        self.assertEqual(len(notifier.alerts), 1)
+        self.assertEqual(
+            self.store._conn.execute(
+                "SELECT status FROM notifications WHERE url = ?", (job.canonical_url,)
+            ).fetchone()["status"],
+            "sent",
+        )
+        self.assertEqual(self.store.list_jobs(status="notified")[0]["url"], job.canonical_url)
+        self.assertEqual(dispatcher.retry_pending(), 0)
+
+    def test_permanent_send_failure_is_not_retried(self) -> None:
+        notifier = FlakyNotifier(status=400, failures=1)
+        dispatcher = Dispatcher(notifier, self.store, self.settings)
+        job = make_job()
+        self._persist(job)
+
+        self.assertEqual(dispatcher.handle(job, Score(80, "apply"), []), "failed")
+        self.assertEqual(
+            self.store._conn.execute(
+                "SELECT status FROM notifications WHERE url = ?", (job.canonical_url,)
+            ).fetchone()["status"],
+            "failed_permanent",
+        )
+        self.assertEqual(
+            self.store._conn.execute(
+                "SELECT status FROM jobs WHERE url = ?", (job.canonical_url,)
+            ).fetchone()["status"],
+            "failed",
+        )
+        self.assertEqual(dispatcher.retry_pending(), 0)
+        self.assertEqual(notifier.attempts, 1)
 
     def test_high_score_alerts(self) -> None:
         job = make_job()

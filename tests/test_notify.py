@@ -39,6 +39,20 @@ class TelegramNotifierTests(unittest.TestCase):
         self.assertTrue(buttons[1][0]["callback_data"].startswith("fb:up:"))
         self.assertTrue(buttons[1][1]["callback_data"].startswith("fb:down:"))
 
+    def test_callbacks_use_rowid_for_long_urls(self) -> None:
+        job = make_job(
+            url="https://www.upwork.com/jobs/~022132427995870584117"
+            "?utm_source=mailgun&utm_medium=email&n=null"
+        )
+        job.rowid = 7
+        alert = Alert(job=job, score=None)
+        self.notifier.send_alert(alert)
+
+        buttons = self.capture.calls[0][1]["payload"]["reply_markup"]["inline_keyboard"]
+        self.assertEqual(buttons[1][0]["callback_data"], "fb:up:7")
+        self.assertEqual(buttons[1][1]["callback_data"], "fb:down:7")
+        self.assertLessEqual(len(buttons[1][0]["callback_data"].encode()), 64)
+
     def test_digest_payload(self) -> None:
         self.notifier.send_digest([self.alert])
         payload = self.capture.calls[0][1]["payload"]

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `workbot redispatch --url` / `--latest N` re-sends existing held/skipped jobs under the current policy with their stored score; it does not reparse or rescore.
+- Feedback callbacks now use short rowid tokens, so long job URLs stay under Telegram's 64-byte `callback_data` limit; legacy URL callbacks remain accepted.
+- Failed alert sends are recorded as pending/failed and retried at the start of the next cycle; permanent Telegram 4xx errors are marked failed and not retried.
 - `workbot review --url` / `--latest N` re-checks stored rejections and moves only suspected truncation cases to `review`.
 - `workbot reparse --latest N` processes the N newest stored e-mails; `--oldest N` processes the N oldest and the two are mutually exclusive.
 - `workbot status` now shows each latest job's status, score and last parse/status-update timestamp (`jobs.updated_at`, schema 2).

@@ -123,11 +123,20 @@ class TelegramCommands:
         parts = data.split(":", 2)
         if len(parts) != 3:
             return
-        _, signal, url = parts
-        if signal not in ("up", "down") or self.store.get_job(url) is None:
+        _, signal, token = parts
+        if signal not in ("up", "down"):
+            return
+        if token.startswith(("http://", "https://")):
+            job = self.store.get_job(token)
+        else:
+            try:
+                job = self.store.get_job_by_rowid(int(token))
+            except ValueError:
+                return
+        if job is None:
             return
 
-        self.store.add_feedback(url, signal)
+        self.store.add_feedback(job.canonical_url, signal)
         try:
             self.client.answer_callback(callback_id, self._t("manual.feedback_ack"))
         except Exception as exc:  # pragma: no cover - best effort

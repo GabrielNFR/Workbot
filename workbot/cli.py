@@ -531,6 +531,7 @@ def cmd_redispatch(args: argparse.Namespace) -> int:
             skipped=report.skipped,
             rejected=report.rejected,
             duplicates=report.duplicates,
+            failed=report.failed,
             digests=report.digests,
         )
     )

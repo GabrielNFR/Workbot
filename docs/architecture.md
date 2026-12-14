@@ -73,7 +73,8 @@ IMAP is stateful: e-mails do not expire. On the next start everything is process
 | E-mail layout changed | parser returns `notes`; log plus a warning; `reparse` after the fix |
 | IMAP down / revoked password | cycle fails; heartbeat warns after 3 h |
 | LLM 429/timeout/invalid JSON | next provider is tried; 3 failures switch to rules-only |
-| Telegram 429 | error recorded; next cycle tries again |
+| Telegram 429 / 5xx / network | alert row `failed`, job `pending`; retried at the start of the next cycle |
+| Telegram 4xx (except 429) | alert row `failed_permanent`, job `failed`; no retry |
 | Database locked | WAL plus a single writer |
 | Two instances | an OS file lock prevents a second daemon; `workbot stop` ends the one holding it |
 
@@ -99,10 +100,15 @@ rejection reason keeps status `rejected`.
 ```
 new → rejected
     → review
-    → queued → scored → notified
+    → queued → scored → pending → notified
+                                → failed (permanent 4xx)
                       → held → digested
     → seen (bootstrap)
 ```
+
+Telegram feedback buttons carry `fb:<signal>:<jobs.rowid>` (new cards) or the
+legacy full URL (already-sent cards); both resolve to the same job. Callback
+payload size therefore does not depend on the job URL length.
 
 ## Decisions
 
