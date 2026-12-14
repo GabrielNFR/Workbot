@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-13
 
 - Invalid TOML or settings now report a configuration error, and live notifications require Telegram instead of silently falling back to the console.
 - `config-check --delivery` also validates Telegram/chat/token when `dry_run = false`; the default `config-check` stays static.
