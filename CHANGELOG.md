@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Unscored jobs now obey the alert caps, and an incomplete LLM response is treated as a provider failure with fallback.
 - Detect IMAP UIDVALIDITY changes and replay the configured initial lookback without duplicate job alerts. An existing cursor without a recorded UIDVALIDITY is reset once on the first run.
 - CI now runs on `v*` tags, so the package artifact is built for version tags.
 - Use the alert date to estimate posting times so old e-mails still follow the job age limit.

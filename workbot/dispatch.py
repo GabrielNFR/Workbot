@@ -56,10 +56,7 @@ class Dispatcher:
 
         value = score.score if score and score.score is not None else None
 
-        if value is None:
-            return self._notify(job, score, signals, ALERT)
-
-        if value >= self.settings.notify.alert_min:
+        if value is None or value >= self.settings.notify.alert_min:
             if self._throttled():
                 self.store.set_status(url, HELD)
                 return HELD

@@ -127,6 +127,17 @@ class LlmClient:
                 scores = parse_scores(content, jobs)
                 if not scores:
                     raise ValueError("no valid score in the response")
+                missing = [
+                    job.canonical_url
+                    for job in jobs
+                    if job.canonical_url not in scores
+                    or scores[job.canonical_url].score is None
+                ]
+                if missing:
+                    raise ValueError(
+                        f"incomplete response: {len(jobs) - len(missing)}"
+                        f"/{len(jobs)} job(s) scored"
+                    )
                 for score in scores.values():
                     score.model = provider.name
                 return LlmOutcome(scores=scores, provider=provider.name)

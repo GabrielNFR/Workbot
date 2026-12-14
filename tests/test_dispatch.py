@@ -79,6 +79,19 @@ class DispatchTests(unittest.TestCase):
         self._persist(job)
         self.assertEqual(self.dispatcher.handle(job, Score(90, "apply"), []), "held")
 
+    def test_unscored_job_is_held_when_rate_capped(self) -> None:
+        for index in range(6):
+            self.store.record_notification(
+                f"https://www.upwork.com/jobs/~old{index:012d}",
+                "telegram",
+                "alert",
+            )
+        job = make_job()
+        self._persist(job)
+
+        self.assertEqual(self.dispatcher.handle(job, None, []), "held")
+        self.assertEqual(len(self.notifier.alerts), 0)
+
     def test_rules_only_alert_when_no_score(self) -> None:
         job = make_job()
         self._persist(job)

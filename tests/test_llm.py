@@ -104,6 +104,37 @@ class ProviderChainTests(unittest.TestCase):
         outcome = LlmClient(self.settings, request=request).score([self.job], make_profile())
         self.assertEqual(outcome.provider, "paid")
 
+    def test_incomplete_response_falls_back(self) -> None:
+        jobs = [make_job(), make_job()]
+
+        def request(url, **kwargs):
+            urls = [
+                item["url"]
+                for item in json.loads(kwargs["payload"]["messages"][1]["content"])["jobs"]
+            ]
+            return _chat_payload(urls[:1] if "free.example" in url else urls)
+
+        outcome = LlmClient(self.settings, request=request).score(jobs, make_profile())
+
+        self.assertEqual(outcome.provider, "paid")
+        self.assertEqual(len(outcome.scores), 2)
+
+    def test_incomplete_response_is_a_provider_error(self) -> None:
+        jobs = [make_job(), make_job()]
+        settings = LlmSettings(strategy="free_only", providers=make_llm_providers())
+
+        def request(url, **kwargs):
+            urls = [
+                item["url"]
+                for item in json.loads(kwargs["payload"]["messages"][1]["content"])["jobs"]
+            ]
+            return _chat_payload(urls[:1])
+
+        outcome = LlmClient(settings, request=request).score(jobs, make_profile())
+
+        self.assertEqual(outcome.scores, {})
+        self.assertIn("incomplete response", outcome.error or "")
+
 
 class FreeModelsTests(unittest.TestCase):
     def test_lists_only_zero_priced_models(self) -> None:

@@ -83,6 +83,41 @@ class PipelineTests(unittest.TestCase):
         llm = LlmClient(self.settings.llm, request=request)
         return Pipeline(self.settings, self.profile, self.store, self.notifier, llm=llm)
 
+    def test_partial_llm_response_does_not_save_a_score(self) -> None:
+        jobs = [make_job(), make_job()]
+
+        def request(url, **kwargs):
+            urls = [
+                item["url"]
+                for item in json.loads(kwargs["payload"]["messages"][1]["content"])["jobs"]
+            ]
+            return _chat_payload(urls[:1])
+
+        report = self._pipeline(request=request).process(jobs)
+
+        self.assertIsNotNone(report.llm_error)
+        for job in jobs:
+            self.assertIsNone(self.store.get_score(job.canonical_url))
+        self.assertTrue(all(alert.score is None for alert in self.notifier.alerts))
+
+    def test_unscored_jobs_obey_the_cap(self) -> None:
+        settings = replace(self.settings, llm=LlmSettings(strategy="off"))
+        pipeline = Pipeline(
+            settings,
+            self.profile,
+            self.store,
+            self.notifier,
+            LlmClient(settings.llm),
+        )
+
+        report = pipeline.process([make_job() for _ in range(10)])
+
+        self.assertEqual(report.alerts, 3)
+        self.assertEqual(report.held, 7)
+        self.assertEqual(len(self.notifier.alerts), 3)
+        self.assertEqual(len(self.notifier.digests), 1)
+        self.assertEqual(len(self.notifier.digests[0]), 7)
+
     def test_dated_alert_is_held_instead_of_notified(self) -> None:
         raw = FIXTURE_EMAIL.read_bytes().replace(
             b"Tue, 08 Dec 2026 22:00:00 +0000",

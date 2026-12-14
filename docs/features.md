@@ -65,6 +65,7 @@ Every rejection stores human-readable reasons. The rules never call the network.
 ## Dispatch
 
 - 72 or more: individual alert.
+- Unscored jobs (LLM off or outage) follow the same alert caps; an incomplete LLM batch is a provider failure and falls back.
 - 55 to 71: held for a digest.
 - below 55: skipped, stored only.
 - older than `gates.max_job_age_hours`: digest only.
@@ -141,7 +142,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 119 offline tests, no network in the suite.
+- 136 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the
