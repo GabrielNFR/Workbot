@@ -7,9 +7,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .analyze.llm import LlmClient
-from .analyze.rules import Gatekeeper
+from .analyze.rules import Gatekeeper, suspected_truncation
 from .config import AppSettings
 from .dispatch import DispatchTally
+from .i18n import t
 from .models import Job, utcnow
 from .notify.base import Notifier
 from .profile import Profile
@@ -25,6 +26,7 @@ class RunReport:
     fetched: int = 0
     new: int = 0
     rejected: int = 0
+    review: int = 0
     alerts: int = 0
     digests: int = 0
     held: int = 0
@@ -40,6 +42,7 @@ class RunReport:
             "fetched": self.fetched,
             "new": self.new,
             "rejected": self.rejected,
+            "review": self.review,
             "alerts": self.alerts,
             "digests": self.digests,
             "held": self.held,
@@ -63,6 +66,7 @@ class Pipeline:
         self.settings = settings
         self.profile = profile
         self.store = store
+        self.notifier = notifier
         self.dispatcher = Dispatcher(notifier, store, settings)
         self.gatekeeper = Gatekeeper(profile, settings.gates, settings.language)
         self.llm = llm or LlmClient(settings.llm, language=settings.language)
@@ -102,9 +106,28 @@ class Pipeline:
             verdict = self.gatekeeper.evaluate(job)
             self.store.save_rules(job.canonical_url, verdict)
             if verdict.rejected:
-                self.store.set_status(job.canonical_url, "rejected")
-                report.rejected += 1
-                LOGGER.info("rejected: %s (%s)", job.title[:60], "; ".join(verdict.reasons))
+                if suspected_truncation(job, verdict):
+                    self.store.set_status(job.canonical_url, "review")
+                    self.notifier.send_text(
+                        t(
+                            "review.truncated",
+                            language=self.settings.language,
+                            title=job.title,
+                            url=job.canonical_url,
+                            reason="; ".join(verdict.reasons),
+                        )
+                    )
+                    self.store.record_notification(job.canonical_url, "telegram", "review")
+                    report.review += 1
+                    LOGGER.info(
+                        "review: %s (%s)", job.title[:60], "; ".join(verdict.reasons)
+                    )
+                else:
+                    self.store.set_status(job.canonical_url, "rejected")
+                    report.rejected += 1
+                    LOGGER.info(
+                        "rejected: %s (%s)", job.title[:60], "; ".join(verdict.reasons)
+                    )
                 continue
             pending.append((job, verdict))
 

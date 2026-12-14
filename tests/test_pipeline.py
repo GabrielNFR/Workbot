@@ -27,6 +27,7 @@ class FakeNotifier:
     def __init__(self) -> None:
         self.alerts = []
         self.digests = []
+        self.texts = []
 
     def send_alert(self, alert) -> None:
         self.alerts.append(alert)
@@ -34,8 +35,8 @@ class FakeNotifier:
     def send_digest(self, alerts) -> None:
         self.digests.append(alerts)
 
-    def send_text(self, text) -> None:  # pragma: no cover - unused
-        pass
+    def send_text(self, text) -> None:
+        self.texts.append(text)
 
 
 class FakeSource:
@@ -100,6 +101,54 @@ class PipelineTests(unittest.TestCase):
             self.assertIsNone(self.store.get_score(job.canonical_url))
         self.assertTrue(all(alert.score is None for alert in self.notifier.alerts))
 
+    def test_truncated_no_core_job_goes_to_review(self) -> None:
+        job = make_job(
+            title="Full-Stack Developer Needed to Build a Simple U…",
+            description="We need a developer for a web app. The task involves creating a … more",
+        )
+        pipeline = self._pipeline()
+        report = pipeline.process([job])
+
+        self.assertEqual(report.review, 1)
+        self.assertEqual(report.rejected, 0)
+        self.assertEqual(
+            self.store.list_jobs(status="review")[0]["url"], job.canonical_url
+        )
+        self.assertEqual(len(self.notifier.texts), 1)
+        self.assertIn(job.canonical_url, self.notifier.texts[0])
+        self.assertEqual(self.notifier.alerts, [])
+
+    def test_nontruncated_no_core_job_stays_rejected(self) -> None:
+        job = make_job(
+            title="Web Developer",
+            description="We need a developer for a web app. No stack listed.",
+        )
+        report = self._pipeline().process([job])
+
+        self.assertEqual(report.review, 0)
+        self.assertEqual(report.rejected, 1)
+        self.assertEqual(
+            self.store.list_jobs(status="rejected")[0]["url"], job.canonical_url
+        )
+        self.assertEqual(self.notifier.texts, [])
+
+    def test_truncated_with_other_rejection_is_not_reviewed(self) -> None:
+        job = make_job(
+            title="Web Developer",
+            description="We need a developer for a web app. The task involves creating a … more",
+            job_type="fixed",
+            budget_min_usd=50.0,
+            budget_max_usd=50.0,
+            budget_raw="$50",
+        )
+        report = self._pipeline().process([job])
+
+        self.assertEqual(report.review, 0)
+        self.assertEqual(report.rejected, 1)
+        self.assertEqual(
+            self.store.list_jobs(status="rejected")[0]["url"], job.canonical_url
+        )
+
     def test_unscored_jobs_obey_the_cap(self) -> None:
         settings = replace(self.settings, llm=LlmSettings(strategy="off"))
         pipeline = Pipeline(
@@ -118,7 +167,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(self.notifier.digests), 1)
         self.assertEqual(len(self.notifier.digests[0]), 7)
 
-    def test_dated_alert_is_held_instead_of_notified(self) -> None:
+    def test_dated_alert_is_skipped_instead_of_notified(self) -> None:
         raw = FIXTURE_EMAIL.read_bytes().replace(
             b"Tue, 08 Dec 2026 22:00:00 +0000",
             b"Sun, 13 Dec 2026 22:00:00 +0000",
@@ -132,7 +181,7 @@ class PipelineTests(unittest.TestCase):
         with patch("workbot.models.utcnow", return_value=checked):
             report = self._pipeline().process([job], now=checked)
 
-        self.assertEqual(report.held, 1)
+        self.assertEqual(report.skipped, 1)
         self.assertEqual(report.alerts, 0)
         self.assertEqual(self.notifier.alerts, [])
 

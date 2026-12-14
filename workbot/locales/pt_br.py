@@ -132,6 +132,7 @@ MESSAGES = {
     "rules.hourly_floor": "teto hourly US$ {top:.0f} abaixo do piso US$ {floor:.0f}/h",
     "rules.fixed_floor": "fixo US$ {value:.0f} abaixo do piso US$ {floor:.0f}",
     "rules.unknown_type": "tipo de contrato desconhecido",
+    "review.truncated": "Suspeita de truncamento: nenhuma skill core visível e a descrição termina em \"... more\". Revise manualmente: {title}\n{url}\n{reason}",
     "rules.budget_signal": "budget US$ {low:.0f}-{high:.0f} ({kind})",
     # prompt e console
     "prompt.output_language": "Escreva todos os campos de texto livre em {language_name}.",

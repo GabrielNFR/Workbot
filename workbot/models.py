@@ -193,6 +193,7 @@ class RulesVerdict:
     verdict: str  # pass | review | reject
     reasons: list[str] = field(default_factory=list)
     signals: list[str] = field(default_factory=list)
+    codes: list[str] = field(default_factory=list)
 
     @property
     def rejected(self) -> bool:

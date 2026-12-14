@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every job that passes the rules now alerts immediately with its score; the digest is only the throttle overflow. Score thresholds are deprecated.
+- Suspected truncation (sole `no_core` rejection on a description ending in `… more`) goes to a review message with status `review`; other rejections stay `rejected`.
 - Unscored jobs now obey the alert caps, and an incomplete LLM response is treated as a provider failure with fallback.
 - Detect IMAP UIDVALIDITY changes and replay the configured initial lookback without duplicate job alerts. An existing cursor without a recorded UIDVALIDITY is reset once on the first run.
 - CI now runs on `v*` tags, so the package artifact is built for version tags.

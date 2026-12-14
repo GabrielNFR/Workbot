@@ -53,6 +53,7 @@ class Gatekeeper:
     def evaluate(self, job: Job) -> RulesVerdict:
         reasons: list[str] = []
         signals: list[str] = []
+        codes: list[str] = []
         text = normalize(job.index_text())
 
         core_hits = [skill for skill in self.profile.core_skills if contains(text, skill)]
@@ -63,20 +64,24 @@ class Gatekeeper:
 
         if dealbreakers:
             reasons.append(self._t("rules.dealbreaker", list="; ".join(dealbreakers)))
+            codes.append("dealbreaker")
         if not core_hits:
             reasons.append(self._t("rules.no_core"))
+            codes.append("no_core")
         if avoid_hits and not core_hits:
             reasons.append(self._t("rules.only_avoided", list=", ".join(avoid_hits)))
+            codes.append("only_avoided")
         elif avoid_hits:
             signals.append(self._t("rules.avoided_signal", list=", ".join(avoid_hits)))
         if core_hits:
             signals.append(self._t("rules.core_signal", list=", ".join(core_hits)))
 
-        reasons.extend(self._budget_reasons(job, signals))
+        reasons.extend(self._budget_reasons(job, signals, codes))
 
         if self.gates.require_payment_verified:
             if job.client.payment_verified is False:
                 reasons.append(self._t("rules.unverified"))
+                codes.append("unverified")
             elif job.client.payment_verified is None:
                 signals.append(self._t("rules.unknown_payment"))
 
@@ -89,11 +94,14 @@ class Gatekeeper:
                     cap=self.gates.max_proposals,
                 )
             )
+            codes.append("proposals_cap")
 
         verdict = "reject" if reasons else "pass"
-        return RulesVerdict(verdict=verdict, reasons=reasons, signals=signals)
+        return RulesVerdict(verdict=verdict, reasons=reasons, signals=signals, codes=codes)
 
-    def _budget_reasons(self, job: Job, signals: list[str]) -> list[str]:
+    def _budget_reasons(
+        self, job: Job, signals: list[str], codes: list[str]
+    ) -> list[str]:
         kind = job.job_type
         if kind is None and job.budget_raw:
             lowered = job.budget_raw.lower()
@@ -104,11 +112,13 @@ class Gatekeeper:
 
         if job.budget_max_usd is None:
             if self.gates.unknown_budget == "reject":
+                codes.append("unknown_budget")
                 return [self._t("rules.unknown_budget")]
             signals.append(self._t("rules.unknown_budget"))
             return []
 
         if kind == "hourly" and job.budget_max_usd < self.profile.rates.hourly_min_usd:
+            codes.append("hourly_floor")
             return [
                 self._t(
                     "rules.hourly_floor",
@@ -117,6 +127,7 @@ class Gatekeeper:
                 )
             ]
         if kind == "fixed" and job.budget_max_usd < self.profile.rates.fixed_min_usd:
+            codes.append("fixed_floor")
             return [
                 self._t(
                     "rules.fixed_floor",
@@ -141,3 +152,13 @@ class Gatekeeper:
 def stale(job: Job, max_age_hours: int, now: datetime | None = None) -> bool:
     age = job.age_hours(now)
     return age is not None and age > max_age_hours
+
+
+TRUNCATION_RE = re.compile(r"(?:…|\.\.\.)\s*more\b", re.IGNORECASE)
+
+
+def suspected_truncation(job: Job, verdict: RulesVerdict) -> bool:
+    """True only when missing core skill is the sole reason and text is cut off."""
+    if verdict.verdict != "reject" or verdict.codes != ["no_core"]:
+        return False
+    return bool(TRUNCATION_RE.search(job.description or ""))

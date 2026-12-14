@@ -64,14 +64,23 @@ Every rejection stores human-readable reasons. The rules never call the network.
 
 ## Dispatch
 
-- 72 or more: individual alert.
+- Every job that passes the gate: individual alert with its score shown.
+- The LLM score is informational; it no longer decides alert versus digest.
 - Unscored jobs (LLM off or outage) follow the same alert caps; an incomplete LLM batch is a provider failure and falls back.
-- 55 to 71: held for a digest.
-- below 55: skipped, stored only.
-- older than `gates.max_job_age_hours`: digest only.
-- more than 3 alerts in 10 minutes: one digest.
-- more than 6 alerts in an hour: held for the next digest window.
+- More than 3 alerts in 10 minutes: one digest.
+- More than 6 alerts in an hour: held for the next digest window.
+- Older than `gates.max_job_age_hours`: skipped.
 - No quiet hours by design; silence is controlled on the Telegram side.
+
+## Review queue
+
+- A gate rejection goes to review only when the sole rejection code is
+  `no_core` and the description ends with Upwork's truncation marker
+  (`… more` / `... more`).
+- Review jobs get status `review` and a Telegram message with title, link and
+  reason. No LLM score is created.
+- Any other rejection reason (budget, dealbreaker, payment, proposals, avoided
+  stack) keeps the job `rejected`.
 
 ## Delivery
 
@@ -100,7 +109,7 @@ SQLite with WAL and additive migrations:
 | `feedback` | 👍/👎 per job |
 | `meta` | Key/value state (UID cursor, bootstrap, offsets) |
 
-Job states: `new`, `seen`, `rejected`, `notified`, `held`, `digested`, `skipped`.
+Job states: `new`, `seen`, `rejected`, `review`, `notified`, `held`, `digested`, `skipped`.
 
 ## Languages
 
@@ -142,7 +151,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 136 offline tests, no network in the suite.
+- 140 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

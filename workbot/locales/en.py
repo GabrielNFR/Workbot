@@ -132,6 +132,7 @@ MESSAGES = {
     "rules.hourly_floor": "hourly top US$ {top:.0f} below floor US$ {floor:.0f}/h",
     "rules.fixed_floor": "fixed US$ {value:.0f} below floor US$ {floor:.0f}",
     "rules.unknown_type": "contract type unknown",
+    "review.truncated": "Suspected truncation: no core skill is visible and the description ends with \"... more\". Review manually: {title}\n{url}\n{reason}",
     "rules.budget_signal": "budget US$ {low:.0f}-{high:.0f} ({kind})",
     # prompt and console
     "prompt.output_language": "Write every free-text field in {language_name}.",

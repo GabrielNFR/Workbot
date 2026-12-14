@@ -46,8 +46,10 @@ model = "deepseek-chat"
 api_key_env = "DEEPSEEK_API_KEY"
 
 [notify]
-alert_min = 72
-digest_min = 55
+# Deprecated score thresholds. Delivery no longer uses them: every job that
+# passes the rules is alerted, and the digest is only the throttle overflow.
+# alert_min = 72
+# digest_min = 55
 max_per_hour = 6
 burst_window_min = 10
 burst_count = 3

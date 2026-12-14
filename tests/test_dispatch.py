@@ -52,23 +52,35 @@ class DispatchTests(unittest.TestCase):
         self.dispatcher.handle(job, Score(85, "apply"), [])
         self.assertEqual(self.dispatcher.handle(job, Score(85, "apply"), []), "duplicate")
 
-    def test_low_score_is_skipped(self) -> None:
+    def test_low_score_still_alerts(self) -> None:
         job = make_job()
         self._persist(job)
-        self.assertEqual(self.dispatcher.handle(job, Score(40, "skip"), []), "skip")
+        self.assertEqual(self.dispatcher.handle(job, Score(40, "skip"), []), "alert")
 
-    def test_mid_score_goes_to_digest(self) -> None:
+    def test_mid_score_alerts_immediately(self) -> None:
+        job = make_job()
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, Score(60, "maybe"), []), "alert")
+        self.assertEqual(len(self.notifier.alerts), 1)
+        self.assertEqual(self.notifier.digests, [])
+
+    def test_throttled_job_goes_to_digest(self) -> None:
+        for index in range(6):
+            self.store.record_notification(
+                f"https://www.upwork.com/jobs/~digest{index:010d}",
+                "telegram",
+                "alert",
+            )
         job = make_job()
         self._persist(job)
         self.assertEqual(self.dispatcher.handle(job, Score(60, "maybe"), []), "held")
         self.assertEqual(self.dispatcher.flush_digest(force=True), 1)
         self.assertEqual(len(self.notifier.digests), 1)
-        self.assertEqual(self.notifier.alerts, [])
 
-    def test_stale_job_is_held(self) -> None:
+    def test_stale_job_is_skipped(self) -> None:
         job = make_job(posted_at=utcnow() - timedelta(days=2))
         self._persist(job)
-        self.assertEqual(self.dispatcher.handle(job, Score(90, "apply"), []), "held")
+        self.assertEqual(self.dispatcher.handle(job, Score(90, "apply"), []), "skip")
 
     def test_rate_cap_holds_alert(self) -> None:
         for index in range(6):

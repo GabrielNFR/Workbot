@@ -51,23 +51,13 @@ class Dispatcher:
             return DUPLICATE
 
         if stale(job, self.settings.gates.max_job_age_hours):
+            self.store.set_status(url, SKIP)
+            return SKIP
+
+        if self._throttled():
             self.store.set_status(url, HELD)
             return HELD
-
-        value = score.score if score and score.score is not None else None
-
-        if value is None or value >= self.settings.notify.alert_min:
-            if self._throttled():
-                self.store.set_status(url, HELD)
-                return HELD
-            return self._notify(job, score, signals, ALERT)
-
-        if value >= self.settings.notify.digest_min:
-            self.store.set_status(url, HELD)
-            return HELD
-
-        self.store.set_status(url, SKIP)
-        return SKIP
+        return self._notify(job, score, signals, ALERT)
 
     def flush_digest(self, *, force: bool = False) -> int:
         rows = self.store.list_jobs(limit=30, status=HELD)
