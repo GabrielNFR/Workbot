@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- CI now runs on `v*` tags, so the package artifact is built for version tags.
+
 ## 1.1.0 - 2026-12-13
 
 - Invalid TOML or settings now report a configuration error, and live notifications require Telegram instead of silently falling back to the console.
