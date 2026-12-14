@@ -1,7 +1,9 @@
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from tests.helpers import FIXTURE_EMAIL
+from workbot.analyze.rules import stale
+from workbot.parse.extract import extract_posted_at
 from workbot.parse.upwork_email import parse_email
 
 
@@ -33,6 +35,44 @@ class ParseFixtureTests(unittest.TestCase):
         assert job.posted_at is not None
         self.assertEqual(job.posted_at, self.parsed.received_at - timedelta(hours=2))
         self.assertEqual(job.posted_source, "relative_estimate")
+
+    def test_processing_time_does_not_replace_received_at(self) -> None:
+        received = self.parsed.received_at
+        assert received is not None
+        received_late = received + timedelta(days=2)
+        job = parse_email(FIXTURE_EMAIL.read_bytes(), now=received_late).jobs[0]
+        self.assertEqual(job.age_hours(received_late), 50.0)
+        self.assertTrue(stale(job, 12, now=received_late))
+
+    def test_date_only_rolls_back_at_year_boundary(self) -> None:
+        received = datetime(2027, 1, 1, 9, tzinfo=timezone(timedelta(hours=-5)))
+        posted, source = extract_posted_at("Posted Thu, Dec 31", now=received)
+        self.assertIsNotNone(posted)
+        assert posted is not None
+        self.assertEqual(posted.date().isoformat(), "2026-12-31")
+        self.assertEqual(posted.tzinfo, received.tzinfo)
+        self.assertEqual(source, "absolute_date_estimate")
+
+    def test_just_posted_banner_uses_received_time(self) -> None:
+        received = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
+        self.assertEqual(
+            extract_posted_at("This job was just posted", now=received),
+            (received, "relative_estimate"),
+        )
+
+    def test_unknown_posting_time_uses_the_email_date(self) -> None:
+        raw = FIXTURE_EMAIL.read_bytes().replace(b"Posted 2 hours ago", b"Date unknown")
+        parsed = parse_email(raw)
+        self.assertIsNotNone(parsed.received_at)
+        self.assertEqual(parsed.jobs[0].posted_at, parsed.received_at)
+        self.assertEqual(parsed.jobs[0].posted_source, "email_date")
+
+    def test_absolute_date_is_stale_two_days_later(self) -> None:
+        raw = FIXTURE_EMAIL.read_bytes().replace(b"Posted 2 hours ago", b"Posted Sat, Dec 12")
+        checked = datetime(2026, 12, 14, 12, tzinfo=timezone.utc)
+        job = parse_email(raw, now=checked).jobs[0]
+        self.assertEqual(job.posted_source, "absolute_date_estimate")
+        self.assertTrue(stale(job, 12, now=checked))
 
     def test_second_job_is_fixed_and_unverified(self) -> None:
         job = self.parsed.jobs[1]

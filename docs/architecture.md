@@ -60,6 +60,11 @@ IMAP is stateful: e-mails do not expire. On the next start everything is process
 
 ### F4 - first run
 
+Relative posting times are measured from the e-mail's Date header, not the
+poll time. Date-only labels use the end of the indicated local date (never
+later than the receipt time); if a posting label cannot be read, the e-mail
+Date is used as a fallback. The parser records which estimate it used.
+
 `backfill` marks everything as seen without notifying. Only the next e-mail produces an alert, which avoids a burst of messages on the first run.
 
 ### F5 - failures

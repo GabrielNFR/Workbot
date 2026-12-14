@@ -36,6 +36,7 @@ BLOCK_TAGS = {
 class Segment:
     url: str
     texts: list[str] = field(default_factory=list)
+    preamble: str = ""
 
     @property
     def text(self) -> str:
@@ -88,6 +89,7 @@ def segments_from_html(html: str) -> list[Segment]:
     segments: list[Segment] = []
     current: Segment | None = None
     current_id: str | None = None
+    preamble: list[str] = []
 
     for kind, value in tokenizer.tokens:
         if kind == "link":
@@ -96,11 +98,16 @@ def segments_from_html(html: str) -> list[Segment]:
                 continue
             if job_id == current_id and current is not None:
                 continue
-            current = Segment(url=canonicalize(value))
+            current = Segment(
+                url=canonicalize(value), preamble=normalize_whitespace(" ".join(preamble))
+                if not segments else "",
+            )
             current_id = job_id
             segments.append(current)
         elif current is not None:
             current.texts.append(value)
+        else:
+            preamble.append(value)
 
     return [segment for segment in segments if segment.text]
 

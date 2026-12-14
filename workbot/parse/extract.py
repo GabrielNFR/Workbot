@@ -44,6 +44,15 @@ EXPERIENCE = re.compile(r"\b(entry level|intermediate|expert)\b", re.IGNORECASE)
 POSTED_RELATIVE = re.compile(
     r"posted\s+(?:about\s+)?([0-9]+)\s*(minute|hour|day|week)s?\s*ago", re.IGNORECASE
 )
+POSTED_DATE = re.compile(
+    r"\bposted\s+(?:(?:mon|tue|wed|thu|fri|sat|sun),?\s+)?"
+    r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+([0-9]{1,2})\b",
+    re.IGNORECASE,
+)
+POSTED_MONTHS = {
+    name: number
+    for number, name in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)
+}
 POSTED_KEYWORDS = [
     (re.compile(r"posted\s+(just\s+now|moments?\s+ago)", re.IGNORECASE), timedelta(minutes=1)),
     (re.compile(r"posted\s+yesterday", re.IGNORECASE), timedelta(days=1)),
@@ -166,6 +175,26 @@ def extract_posted_at(text: str, now: datetime | None = None) -> tuple[datetime 
     for pattern, delta in POSTED_KEYWORDS:
         if pattern.search(text):
             return now - delta, "relative_estimate"
+
+    match = POSTED_DATE.search(text)
+    if match:
+        month = POSTED_MONTHS[match.group(1).lower()]
+        day = int(match.group(2))
+        year = now.year - int((month, day) > (now.month, now.day))
+        try:
+            # A calendar date has no clock time. Use the latest possible
+            # instant on that local date so an uncertain age cannot hold early.
+            end_of_day = now.replace(
+                year=year, month=month, day=day, hour=23, minute=59, second=59,
+                microsecond=999999,
+            )
+        except ValueError:
+            pass
+        else:
+            return min(end_of_day, now), "absolute_date_estimate"
+
+    if re.search(r"\bthis job was just posted\b", text, re.IGNORECASE):
+        return now, "relative_estimate"
 
     return None, "unknown"
 
