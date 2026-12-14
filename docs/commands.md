@@ -112,7 +112,7 @@ python3 -m workbot inspect-mail samples/alerta.eml --json
 
 Use `--json` to diff two layouts or to attach an example to a bug report.
 
-### `reparse [--limit N | --latest N] [--rescore]`
+### `reparse [--oldest N | --latest N] [--rescore]`
 
 Walks the raw MIME payloads stored in SQLite and runs the current parser again.
 It inserts or refreshes jobs, bumps `parse_version` and never notifies.
@@ -122,14 +122,14 @@ Scores change; status, notifications and feedback do not. Rejected jobs lose
 their stored score, so the database does not keep a score for a job that no
 longer passes the rules.
 
-`--limit N` counts stored **e-mails** in received order (oldest first), not jobs.
+`--oldest N` counts stored **e-mails** in received order (oldest first), not jobs.
 A non-alert e-mail counts toward the limit and yields no jobs. `--rescore` only
 rescoring jobs from the e-mails processed in that run.
 
 Windows:
 ```powershell
 .\scripts\workbot.cmd reparse
-.\scripts\workbot.cmd reparse --limit 10
+.\scripts\workbot.cmd reparse --oldest 10
 .\scripts\workbot.cmd reparse --latest 2
 .\scripts\workbot.cmd reparse --rescore
 ```
@@ -137,12 +137,12 @@ Windows:
 Linux:
 ```bash
 python3 -m workbot reparse
-python3 -m workbot reparse --limit 10
+python3 -m workbot reparse --oldest 10
 python3 -m workbot reparse --latest 2
 python3 -m workbot reparse --rescore
 ```
 
-`--latest N` processes the N newest stored e-mails; `--limit N` processes the
+`--latest N` processes the N newest stored e-mails; `--oldest N` processes the
 N oldest. They are mutually exclusive. Neither counts jobs, only e-mails.
 
 ## Running the pipeline

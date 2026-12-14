@@ -120,7 +120,7 @@ python3 -m workbot inspect-mail samples/alerta.eml --json
 
 Use `--json` para comparar dois layouts ou anexar um exemplo a um relato de bug.
 
-### `reparse [--limit N | --latest N] [--rescore]`
+### `reparse [--oldest N | --latest N] [--rescore]`
 
 Percorre os payloads MIME crus guardados no SQLite e roda o parser atual de
 novo. Insere ou atualiza vagas, incrementa `parse_version` e nunca notifica.
@@ -129,14 +129,14 @@ Com `--rescore`, também refaz o gate e o LLM sobre as vagas atualizadas. Os
 scores mudam; status, notificações e feedback não. Vaga rejeitada perde o score
 guardado, para o banco não manter score de vaga que não passa mais nas regras.
 
-`--limit N` conta **e-mails** guardados em ordem de recebimento (mais antigo
+`--oldest N` conta **e-mails** guardados em ordem de recebimento (mais antigo
 primeiro), não vagas. Um e-mail que não é alerta conta no limite e não gera
 vagas. `--rescore` só re-pontua as vagas dos e-mails processados naquela run.
 
 Windows:
 ```powershell
 .\scripts\workbot.cmd reparse
-.\scripts\workbot.cmd reparse --limit 10
+.\scripts\workbot.cmd reparse --oldest 10
 .\scripts\workbot.cmd reparse --latest 2
 .\scripts\workbot.cmd reparse --rescore
 ```
@@ -144,12 +144,12 @@ Windows:
 Linux:
 ```bash
 python3 -m workbot reparse
-python3 -m workbot reparse --limit 10
+python3 -m workbot reparse --oldest 10
 python3 -m workbot reparse --latest 2
 python3 -m workbot reparse --rescore
 ```
 
-`--latest N` processa os N e-mails mais recentes guardados; `--limit N`
+`--latest N` processa os N e-mails mais recentes guardados; `--oldest N`
 processa os N mais antigos. São mutuamente exclusivos. Nenhum conta vagas,
 apenas e-mails.
 

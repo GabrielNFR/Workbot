@@ -48,7 +48,7 @@ class ReparseReport:
 
 def reparse(
     store: Store,
-    limit: int | None = None,
+    oldest: int | None = None,
     *,
     latest: int | None = None,
     rescore: bool = False,
@@ -71,7 +71,7 @@ def reparse(
 
     for message_id, raw, _version in store.iter_emails(
         newest_first=latest is not None,
-        limit=latest if latest is not None else limit,
+        limit=latest if latest is not None else oldest,
     ):
         try:
             parsed = parse_email(raw)
@@ -88,7 +88,7 @@ def reparse(
             report.failed += 1
             LOGGER.exception("reparse failed for e-mail %s", message_id)
         report.emails += 1
-        if limit is not None and report.emails >= limit:
+        if oldest is not None and report.emails >= oldest:
             break
 
     if rescore and pending:

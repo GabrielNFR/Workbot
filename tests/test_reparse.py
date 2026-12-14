@@ -95,11 +95,11 @@ class ReparseTests(unittest.TestCase):
         )
         self.assertIsNone(self.store.get_job(self.job_url))
 
-    def test_limit_stops_after_n_emails(self) -> None:
+    def test_oldest_stops_after_n_emails(self) -> None:
         self._save_email("<one@x>", "2026-12-12")
         self._save_email("<two@x>", "2026-12-13")
 
-        report = reparse(self.store, limit=1)
+        report = reparse(self.store, oldest=1)
 
         self.assertEqual(report.emails, 1)
 
