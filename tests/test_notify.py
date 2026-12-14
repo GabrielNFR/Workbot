@@ -43,7 +43,13 @@ class TelegramNotifierTests(unittest.TestCase):
         self.notifier.send_digest([self.alert])
         payload = self.capture.calls[0][1]["payload"]
         self.assertIn("1", payload["text"])
-        self.assertNotIn("reply_markup", payload)
+        buttons = payload["reply_markup"]["inline_keyboard"]
+        self.assertEqual(
+            buttons[0][0]["callback_data"], f"fb:up:{self.job.canonical_url}"
+        )
+        self.assertEqual(
+            buttons[0][1]["callback_data"], f"fb:down:{self.job.canonical_url}"
+        )
 
     def test_html_is_escaped(self) -> None:
         job = make_job(title="Dev <script>alert(1)</script>")

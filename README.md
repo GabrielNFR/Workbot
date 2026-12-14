@@ -38,7 +38,7 @@ WorkBot turns your requirements list into a deterministic gate plus an explainab
 1. **Ingestion**: a 2-minute IMAP poll reads only e-mails from the configured sender. The raw e-mail is stored compressed together with a parser version, so a layout change can be reprocessed later.
 2. **Parser**: it does not depend on CSS classes. It finds `upwork.com/jobs/~…` links in the HTML, slices the surrounding text and extracts title, budget, client, proposals and date. A missing field becomes `null`; the gate never rejects for absence.
 3. **Rules**: hourly floor (compared with the **top** of the range), fixed floor, dealbreakers, core skills, verified payment, proposal cap. Cheap, deterministic, auditable.
-4. **LLM**: only what survives the rules is scored, in batches of 8. Chain: pinned free model, then the `openrouter/free` router, then the paid provider. The paid one only runs when the free ones fail objectively (429, timeout, invalid JSON). Score 0-100 with reasons, risks and an angle.
+4. **LLM**: only what survives the rules is scored, in batches of 8. Chain: pinned free model, then the `openrouter/free` router, then the paid provider. The paid one only runs when the free ones fail objectively (429, timeout, invalid JSON). Score 0-100 with reasons, risks and an angle. Sections like **Must have**, **Minimum Requirements** and **Pre-requisites** are an OR gate: at least one item must match the profile; if none matches, the job is skipped.
 5. **Dispatch**: 72 or more alerts, 55-71 goes to a digest, older than 12h goes to a digest, more than 3 in 10 minutes becomes one digest, cap of 6 per hour.
 6. **Feedback**: thumbs are stored as the latest vote per job and shown by `workbot status` and `workbot feedback`; nothing changes on its own.
 
@@ -137,7 +137,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 111 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 112 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

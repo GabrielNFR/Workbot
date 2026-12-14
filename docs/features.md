@@ -56,6 +56,11 @@ Every rejection stores human-readable reasons. The rules never call the network.
   as simplified instead of inventing a score.
 - The prompt carries headline, freelancer summary (level and proof), floors,
   core/strong/avoid skills and dealbreakers.
+- **Hard-requirement sections** (`Must have`, `Minimum Requirements`,
+  `Pre-requisites`, `Prerequisites`, `Required skills`) are an OR gate: at
+  least one concrete item must match the profile. If none matches, the prompt
+  requires score 30 or less and verdict `skip`, so the job never reaches alert
+  or digest.
 
 ## Dispatch
 
@@ -71,7 +76,7 @@ Every rejection stores human-readable reasons. The rules never call the network.
 
 - Telegram cards with score, budget, client signals, fits, risks, direct link
   and feedback buttons.
-- Digest message with a list of jobs.
+- Digest message with a list of jobs and per-job 👍/👎 buttons.
 - Commands `/job`, `/status`, `/stats`, `/last`, `/help`.
 - Console notifier for dry-run, replay and tests.
 
@@ -136,7 +141,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 111 offline tests, no network in the suite.
+- 112 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

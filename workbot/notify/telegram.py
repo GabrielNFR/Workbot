@@ -77,6 +77,7 @@ class TelegramNotifier:
 
     def send_digest(self, alerts: list[Alert]) -> None:
         lines = [f"📬 <b>{self._t('notify.digest', count=len(alerts))}</b>"]
+        buttons: list[list[dict[str, str]]] = []
         for index, alert in enumerate(alerts[:10], start=1):
             score = (
                 alert.score.score
@@ -87,7 +88,19 @@ class TelegramNotifier:
                 f"{index}. {score} · <a href=\"{alert.job.canonical_url}\">"
                 f"{_escape(alert.job.title)}</a>"
             )
-        self._send("\n".join(lines)[:1000], None)
+            buttons.append(
+                [
+                    {
+                        "text": f"{self._t('notify.good')} {index}",
+                        "callback_data": f"fb:up:{alert.job.canonical_url}",
+                    },
+                    {
+                        "text": f"{self._t('notify.bad')} {index}",
+                        "callback_data": f"fb:down:{alert.job.canonical_url}",
+                    },
+                ]
+            )
+        self._send("\n".join(lines)[:1000], buttons or None)
 
     def send_text(self, text: str) -> None:
         self._send(_escape(text)[:4000], None)

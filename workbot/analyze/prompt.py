@@ -12,7 +12,7 @@ from ..i18n import language_name, t
 from ..models import Job
 from ..profile import Profile
 
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 
 SYSTEM_PROMPT = """You are a filter for Upwork freelance opportunities.
 
@@ -29,6 +29,16 @@ Rules:
 - Consider the level declared in the freelancer summary: jobs far above it
   (5+ years, leadership, architecture) lose points; jobs that fit an early
   career gain.
+- Hard requirements: some listings have sections such as "Must have",
+  "Must-have", "Minimum Requirements", "Minimum qualifications",
+  "Pre-requisites", "Prerequisites", "Required skills", "Requirements" or
+  "Qualifications". Treat the items in those sections as mandatory.
+  The freelancer does not need to match every item, but must match at least one
+  concrete item (skill, tool, language, certification or domain) using the
+  profile's core/strong skills or summary. Generic words such as "API",
+  "backend" or "web development" do not count.
+  If such a section exists and no item matches, set score to 30 or less,
+  verdict "skip", and record the missing requirement in gaps.
 - Score 0-100: 85+ excellent, 70-84 good, 55-69 doubtful, below 55 discard.
 - verdict: "apply" (70 or more), "maybe" (55-69), "skip" (below 55).
 - Keep sentences short.

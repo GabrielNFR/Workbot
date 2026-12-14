@@ -5,6 +5,8 @@
 - Security policy and contributing guide.
 - Docs now show the full Windows and Linux command forms; there is no installed `workbot` binary yet.
 - Docs now explain how to start the daemon again after `stop` on Windows and Linux.
+- Digest messages now carry per-job 👍/👎 buttons, so digest feedback is stored.
+- Prompt v2: `Must have`, `Minimum Requirements` and `Pre-requisites` are an OR gate; no matching item means score ≤30 and verdict `skip`.
 
 ## 1.0.0 - 2026-12-12
 
