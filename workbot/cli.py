@@ -69,6 +69,11 @@ def build_parser() -> argparse.ArgumentParser:
         "config-check", parents=[common], help="validate config and profile"
     )
     config_check.add_argument("--imap", action="store_true", help="require IMAP settings")
+    config_check.add_argument(
+        "--delivery",
+        action="store_true",
+        help="require Telegram settings when dry_run is false",
+    )
 
     inspect = subparsers.add_parser(
         "inspect-mail", parents=[common], help="show what the parser extracts from a .eml"
@@ -612,7 +617,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"workbot {__version__}")
             return 0
         if args.command == "config-check":
-            settings = _load_app(args, require_imap=args.imap)
+            settings = _load_app(
+                args, require_imap=args.imap, require_telegram=args.delivery
+            )
             profile = _load_profile(args)
             print(f"{t('cli.config_ok')}  : {args.config or 'config.toml'} ({settings.db_path})")
             print(

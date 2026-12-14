@@ -71,21 +71,25 @@ python3 -m workbot version
 ### `config-check`
 
 Valida os dois arquivos TOML. Com `--imap`, também exige usuário e senha de app
-do IMAP. Configuração ou sintaxe TOML inválida retorna o código 2. Para `run`,
-`backfill`, `daemon` e `add` com `notify.dry_run = false`, configure o ID do
-chat do Telegram e defina a variável de ambiente indicada em
+do IMAP. Com `--delivery`, exige também `[telegram]`, `chat_id` e a variável do
+token quando `notify.dry_run = false`; não chama a rede e não faz nada quando
+`dry_run = true`. Configuração ou sintaxe TOML inválida retorna o código 2. Para
+`run`, `backfill`, `daemon` e `add` com `notify.dry_run = false`, configure o ID
+do chat do Telegram e defina a variável de ambiente indicada em
 `telegram.token_env`. As notificações não passam para o console nesse modo.
 
 Windows:
 ```powershell
 .\scripts\workbot.cmd config-check
 .\scripts\workbot.cmd config-check --imap
+.\scripts\workbot.cmd config-check --delivery
 ```
 
 Linux:
 ```bash
 python3 -m workbot config-check
 python3 -m workbot config-check --imap
+python3 -m workbot config-check --delivery
 ```
 
 ### `selftest`

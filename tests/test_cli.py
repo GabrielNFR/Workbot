@@ -73,6 +73,36 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(code, 2, error)
                 self.assertIn(expected, error)
 
+    def test_config_check_delivery_requires_telegram(self) -> None:
+        config = (
+            '[llm]\nstrategy = "off"\n[notify]\ndry_run = false'
+            '\n[imap]\nuser = "reader@example.invalid"'
+            '\npassword_env = "WORKBOT_TEST_IMAP_PASSWORD"'
+        )
+        code, error = self.config_error(config, "config-check", "--delivery")
+        self.assertEqual(code, 2, error)
+        self.assertIn("[telegram]", error)
+
+        code, error = self.config_error(
+            config + '\n[telegram]\nchat_id = 42',
+            "config-check",
+            "--delivery",
+        )
+        self.assertEqual(code, 2, error)
+        self.assertIn("telegram.token_env", error)
+
+    def test_config_check_delivery_is_noop_in_dry_run(self) -> None:
+        data_dir = make_data_dir()
+        self.addCleanup(cleanup_data_dir, data_dir)
+        config = self.config_path(
+            f'[app]\ndata_dir = {json.dumps(data_dir.as_posix())}'
+            '\n[llm]\nstrategy = "off"\n[notify]\ndry_run = true'
+        )
+        error = io.StringIO()
+        with redirect_stderr(error):
+            code, _ = self.run_cli(self.config_args(config, "config-check", "--delivery"))
+        self.assertEqual(code, 0, error.getvalue())
+
     def test_live_notification_checks_configuration_before_opening_resources(self) -> None:
         config = (
             '[llm]\nstrategy = "off"\n[notify]\ndry_run = false'
