@@ -4,7 +4,7 @@
 
 [English](README.md) | [Português](README.pt-BR.md)
 
-Filtro pessoal de vagas do Upwork: lê os alertas por e-mail, aplica as suas regras, pontua o que sobrou com um LLM e manda no Telegram só o que vale gastar Connects, com link direto e um botão de feedback.
+Filtro pessoal de vagas do Upwork: lê os alertas por e-mail, aplica as suas regras, pontua os matches com um LLM e manda no Telegram todo match que passa nas regras, com o score, link direto e um botão de feedback.
 
 O robô **não acessa o Upwork**. Ele lê a sua caixa de e-mail, decide, armazena e avisa. Quem gera o alerta é o canal oficial (Freelancer Plus) ou qualquer fonte que você plugue depois.
 
@@ -38,8 +38,8 @@ O WorkBot transforma a sua lista de requisitos em um gate determinístico mais u
 1. **Ingestão**: um poll de 2 minutos no IMAP lê apenas e-mails do remetente configurado. O e-mail cru é guardado comprimido com a versão do parser, para reprocessar quando o layout mudar.
 2. **Parser**: não depende de classes CSS. Encontra os links `upwork.com/jobs/~…` no HTML, recorta o texto em volta e extrai título, budget, cliente, propostas e data. Campo ausente vira `null`; o gate não rejeita por ausência.
 3. **Regras**: piso hourly (comparado com o **teto** da faixa), piso fixo, dealbreakers, skills core, pagamento verificado e teto de propostas. Barato, determinístico e auditável. Uma rejeição causada só pela falta de skill core numa descrição truncada (`… more`) vira mensagem de revisão manual em vez de ser descartada.
-4. **LLM**: só o que passou nas regras é pontuado, em lote de 8. Cadeia: modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O pago só entra quando os free falham objetivamente (429, timeout, JSON inválido). Score 0-100 com motivos, riscos e um ângulo de abordagem. Seções como **Must have**, **Minimum Requirements** e **Pré-requisitos** são um OU: pelo menos um item precisa bater com o perfil; se nenhum bater, a vaga é descartada.
-5. **Dispatch**: toda vaga que passa nas regras vira alerta individual com o score. Mais de 3 alertas em 10 minutos ou 6 em uma hora ficam held e viram um resumo. Vagas com mais de `gates.max_job_age_hours` são puladas. O score do LLM é informativo e não decide a entrega.
+4. **LLM**: só o que passou nas regras é pontuado, em lote de 8. Cadeia: modelo free fixo, depois o router `openrouter/free`, e só então o provedor pago. O pago só entra quando os free falham objetivamente (429, timeout, JSON inválido). Score 0-100 com motivos, riscos e um ângulo de abordagem. Seções como **Must have**, **Minimum Requirements** e **Pré-requisitos** são um OU: pelo menos um item precisa bater com o perfil; o LLM marca `hard_requirements_met` como false e a vaga é pulada mesmo tendo passado nas regras.
+5. **Dispatch**: toda vaga que passa nas regras e nos hard requirements vira alerta individual com o score. Mais de 3 alertas em 10 minutos ou 6 em uma hora ficam held e viram um resumo. Vagas com mais de `gates.max_job_age_hours` são puladas. O score do LLM é informativo e não decide a entrega.
 6. **Feedback**: 👍/👎 são guardados como o último voto por vaga e aparecem no `workbot status` e no `workbot feedback`; nada muda sozinho.
 
 ## Por que essas decisões
@@ -137,7 +137,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 140 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 142 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

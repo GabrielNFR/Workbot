@@ -14,6 +14,7 @@ class PromptTests(unittest.TestCase):
         self.assertIn("at least one", system)
         self.assertIn("set score to 30 or less", system)
         self.assertIn('verdict "skip"', system)
+        self.assertIn("hard_requirements_met", system)
 
 
     def test_experience_uses_summary_not_fixed_seniority(self) -> None:

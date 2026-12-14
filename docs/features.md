@@ -59,13 +59,14 @@ Every rejection stores human-readable reasons. The rules never call the network.
 - **Hard-requirement sections** (`Must have`, `Minimum Requirements`,
   `Pre-requisites`, `Prerequisites`, `Required skills`) are an OR gate: at
   least one concrete item must match the profile. If none matches, the prompt
-  requires score 30 or less and verdict `skip`, so the job never reaches alert
-  or digest.
+  requires score 30 or less, verdict `skip` and
+  `hard_requirements_met=false`; the dispatcher then skips the job even though
+  it passed the rules.
 
 ## Dispatch
 
-- Every job that passes the gate: individual alert with its score shown.
-- The LLM score is informational; it no longer decides alert versus digest.
+- Every job that passes the gate and hard requirements: individual alert with its score shown.
+- The LLM score is informational; it no longer decides alert versus digest. A failed `hard_requirements_met` flag still skips the job.
 - Unscored jobs (LLM off or outage) follow the same alert caps; an incomplete LLM batch is a provider failure and falls back.
 - More than 3 alerts in 10 minutes: one digest.
 - More than 6 alerts in an hour: held for the next digest window.
@@ -75,7 +76,7 @@ Every rejection stores human-readable reasons. The rules never call the network.
 ## Review queue
 
 - A gate rejection goes to review only when the sole rejection code is
-  `no_core` and the description ends with Upwork's truncation marker
+  `no_core` and the description contains Upwork's truncation marker
   (`… more` / `... more`).
 - Review jobs get status `review` and a Telegram message with title, link and
   reason. No LLM score is created.
@@ -138,8 +139,9 @@ Job states: `new`, `seen`, `rejected`, `review`, `notified`, `held`, `digested`,
   portfolio page.
 - Descriptive only: no profile suggestions, no threshold changes, no automatic
   writes.
-- Only individual alerts have buttons. Digests, held and skipped jobs are not
-  rated, so precision refers to rated alerts, not to the whole feed.
+- Only individual alerts and digest messages have feedback buttons. Held and
+  skipped jobs are not rated, so precision refers to rated alerts, not to the
+  whole feed.
 
 ## Platforms
 
@@ -151,7 +153,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 140 offline tests, no network in the suite.
+- 142 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

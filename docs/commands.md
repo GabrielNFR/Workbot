@@ -227,8 +227,8 @@ python3 -m workbot feedback --days 30
 python3 -m workbot feedback --json
 ```
 
-`--days 0` (default) uses all feedback. Only individual alerts have feedback
-buttons; digest messages do not.
+`--days 0` (default) uses all feedback. Individual alerts and digest messages
+have feedback buttons; held and skipped jobs do not.
 
 ### `llm-models`
 

@@ -50,6 +50,10 @@ class Dispatcher:
         if self.store.already_notified(url, ALERT) or self.store.already_notified(url, DIGEST):
             return DUPLICATE
 
+        if score is not None and score.hard_requirements_met is False:
+            self.store.set_status(url, SKIP)
+            return SKIP
+
         if stale(job, self.settings.gates.max_job_age_hours):
             self.store.set_status(url, SKIP)
             return SKIP

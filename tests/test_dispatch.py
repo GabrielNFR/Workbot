@@ -52,6 +52,13 @@ class DispatchTests(unittest.TestCase):
         self.dispatcher.handle(job, Score(85, "apply"), [])
         self.assertEqual(self.dispatcher.handle(job, Score(85, "apply"), []), "duplicate")
 
+    def test_missing_hard_requirement_is_skipped(self) -> None:
+        job = make_job()
+        self._persist(job)
+        score = Score(20, "skip", model="fake", hard_requirements_met=False)
+        self.assertEqual(self.dispatcher.handle(job, score, []), "skip")
+        self.assertEqual(self.notifier.alerts, [])
+
     def test_low_score_still_alerts(self) -> None:
         job = make_job()
         self._persist(job)

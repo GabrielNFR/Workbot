@@ -235,8 +235,8 @@ python3 -m workbot feedback --days 30
 python3 -m workbot feedback --json
 ```
 
-`--days 0` (padrão) usa todo o feedback. Só alertas individuais têm botões de
-feedback; mensagens de resumo não têm.
+`--days 0` (padrão) usa todo o feedback. Alertas individuais e mensagens de
+resumo têm botões de feedback; vagas held e skipped não têm.
 
 ### `llm-models`
 

@@ -209,3 +209,4 @@ class Score:
     risks: list[str] = field(default_factory=list)
     angle: str = ""
     model: str = "rules-only"
+    hard_requirements_met: bool | None = None

@@ -58,6 +58,10 @@ def _coerce_score(item: dict[str, Any]) -> Score:
         else:
             verdict = "skip"
 
+    hard_requirements_met = item.get("hard_requirements_met")
+    if not isinstance(hard_requirements_met, bool):
+        hard_requirements_met = None
+
     return Score(
         score=score,
         verdict=verdict,
@@ -65,6 +69,7 @@ def _coerce_score(item: dict[str, Any]) -> Score:
         gaps=_as_list(item.get("gaps")),
         risks=_as_list(item.get("risks")),
         angle=str(item.get("angle") or "").strip()[:240],
+        hard_requirements_met=hard_requirements_met,
     )
 
 

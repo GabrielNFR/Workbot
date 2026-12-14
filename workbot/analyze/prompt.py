@@ -12,7 +12,7 @@ from ..i18n import language_name, t
 from ..models import Job
 from ..profile import Profile
 
-PROMPT_VERSION = 4
+PROMPT_VERSION = 5
 
 SYSTEM_PROMPT = """You are a filter for Upwork freelance opportunities.
 
@@ -40,7 +40,9 @@ Rules:
   profile's core/strong skills or summary. Generic words such as "API",
   "backend" or "web development" do not count.
   If such a section exists and no item matches, set score to 30 or less,
-  verdict "skip", and record the missing requirement in gaps.
+  verdict "skip", `hard_requirements_met` to false, and record the missing
+  requirement in gaps. If the section is absent or at least one item matches,
+  set `hard_requirements_met` to true.
 - Score 0-100: 85+ excellent, 70-84 good, 55-69 doubtful, below 55 discard.
 - verdict: "apply" (70 or more), "maybe" (55-69), "skip" (below 55).
 - Keep sentences short.
@@ -48,7 +50,8 @@ $LANGUAGE
 
 Answer with valid JSON only, no markdown, in this format:
 {"results":[{"url":"<canonical job url>","score":0,"verdict":"apply|maybe|skip",
-"fits":["..."],"gaps":["..."],"risks":["..."],"angle":"one sentence"}]}
+"hard_requirements_met":true,"fits":["..."],"gaps":["..."],"risks":["..."],
+"angle":"one sentence"}]}
 """
 
 

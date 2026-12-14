@@ -38,7 +38,7 @@ The daemon never opens a connection to Upwork. Only IMAP, LLM and Telegram.
 | `posted_at`, `posted_source` | parser | age / skip |
 | `parse_version` | parser | `reparse` without downloading again |
 
-`RulesVerdict` (`pass`/`reject` plus reasons) and `Score` (0-100, verdict, fits, gaps, risks, angle) are persisted per job. `Score` is `null` when the LLM is off: the alert then goes out marked as "simplified analysis" instead of inventing a number.
+`RulesVerdict` (`pass`/`reject` plus localized reasons and transient reason codes) and `Score` (0-100, verdict, hard-requirements flag, fits, gaps, risks, angle) are persisted per job. `Score` is `null` when the LLM is off: the alert then goes out marked as "simplified analysis" instead of inventing a number.
 
 ## Flows
 
@@ -85,6 +85,13 @@ IMAP is stateful: e-mails do not expire. On the next start everything is process
 `workbot feedback` reads the latest vote per job, joins the current score and
 prints counts, precision among rated alerts, score bands and the recent 👎 jobs.
 It never suggests profile changes and never writes to the database or to files.
+
+### F8 - truncation review
+
+A gate rejection whose only code is `no_core` and whose description contains the
+Upwork truncation marker (`… more` / `... more`) gets status `review` and a
+Telegram message with title, link and reason. No LLM call is made. Any other
+rejection reason keeps status `rejected`.
 
 ## Job states
 

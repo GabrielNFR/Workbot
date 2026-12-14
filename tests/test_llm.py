@@ -48,6 +48,23 @@ class ParseScoresTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_scores("not json", [])
 
+    def test_parses_hard_requirements_flag(self) -> None:
+        job = make_job()
+        content = json.dumps(
+            {
+                "results": [
+                    {
+                        "url": job.canonical_url,
+                        "score": 10,
+                        "verdict": "skip",
+                        "hard_requirements_met": False,
+                    }
+                ]
+            }
+        )
+        scores = parse_scores(content, [job])
+        self.assertIs(scores[job.canonical_url].hard_requirements_met, False)
+
 
 class ProviderChainTests(unittest.TestCase):
     def setUp(self) -> None:
