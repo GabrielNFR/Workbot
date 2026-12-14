@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `workbot redispatch --url` / `--latest N` re-sends existing held/skipped jobs under the current policy with their stored score; it does not reparse or rescore.
+- `workbot review --url` / `--latest N` re-checks stored rejections and moves only suspected truncation cases to `review`.
+- `workbot reparse --latest N` processes the N newest stored e-mails; `--oldest N` processes the N oldest and the two are mutually exclusive.
 - `workbot status` now shows each latest job's status, score and last parse/status-update timestamp (`jobs.updated_at`, schema 2).
 - Every job that passes the rules and hard requirements now alerts immediately with its score; the digest is only the throttle overflow. Score thresholds are deprecated.
 - Prompt v5: `hard_requirements_met=false` is enforced as a skip even when the deterministic gate passes.
@@ -15,7 +17,6 @@
 ## 1.1.0 - 2026-12-13
 
 - Invalid TOML or settings now report a configuration error, and live notifications require Telegram instead of silently falling back to the console.
-- `workbot reparse --latest N` processes the N newest stored e-mails; `--oldest N` processes the N oldest and the two are mutually exclusive.
 - `config-check --delivery` also validates Telegram/chat/token when `dry_run = false`; the default `config-check` stays static.
 - Security policy and contributing guide.
 - Docs now show the full Windows and Linux command forms; there is no installed `workbot` binary yet.

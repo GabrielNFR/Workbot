@@ -94,6 +94,7 @@ language = "en"   # or "pt-BR"
 | Stop the daemon | `.\scripts\workbot.cmd stop` | `python3 -m workbot stop` |
 | Reparse stored e-mails; optional rescore | `.\scripts\workbot.cmd reparse --rescore` | `python3 -m workbot reparse --rescore` |
 | Resend held/skipped jobs under the current policy | `.\scripts\workbot.cmd redispatch --latest 1` | `python3 -m workbot redispatch --latest 1` |
+| Move suspected truncation rejections to review | `.\scripts\workbot.cmd review --url <url>` | `python3 -m workbot review --url <url>` |
 | Mark existing mail as seen | `.\scripts\workbot.cmd backfill` | `python3 -m workbot backfill` |
 | Score a pasted job | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
 | State, PID and latest jobs with score and timestamp | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
@@ -140,7 +141,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 149 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 153 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

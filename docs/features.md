@@ -80,6 +80,8 @@ Every rejection stores human-readable reasons. The rules never call the network.
   (`… more` / `... more`).
 - Review jobs get status `review` and a Telegram message with title, link and
   reason. No LLM score is created.
+- For rejections already stored before the rule existed, `workbot review --url
+  URL` or `--latest N` re-checks them and moves the suspicious ones to review.
 - Any other rejection reason (budget, dealbreaker, payment, proposals, avoided
   stack) keeps the job `rejected`.
 
@@ -163,7 +165,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 149 offline tests, no network in the suite.
+- 153 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

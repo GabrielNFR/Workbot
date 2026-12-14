@@ -262,6 +262,25 @@ class Store:
                 (status, to_iso(utcnow()), url),
             )
 
+    def rejected_jobs(
+        self, *, latest: int | None = None, url: str | None = None
+    ) -> list[sqlite3.Row]:
+        """Stored rejections eligible for the truncation-review check."""
+        if url:
+            cursor = self._conn.execute(
+                "SELECT * FROM jobs WHERE url = ? AND status = 'rejected'", (url,)
+            )
+            return list(cursor)
+        query = (
+            "SELECT * FROM jobs WHERE status = 'rejected' "
+            "ORDER BY created_at DESC"
+        )
+        params: tuple[int, ...] = ()
+        if latest is not None:
+            query += " LIMIT ?"
+            params = (latest,)
+        return list(self._conn.execute(query, params))
+
     def redispatch_jobs(
         self, *, latest: int | None = None, url: str | None = None
     ) -> list[sqlite3.Row]:

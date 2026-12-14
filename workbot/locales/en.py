@@ -83,6 +83,8 @@ MESSAGES = {
     "cli.reparse_llm_error": "LLM error during rescore: {error}",
     "cli.redispatch_empty": "no held or skipped job matched",
     "cli.redispatch_done": "redispatched {processed} job(s): {alerts} alert(s), {held} held, {skipped} skipped, {rejected} rejected, {duplicates} duplicate(s), {digests} digest(s)",
+    "cli.review_empty": "no rejected job matched",
+    "cli.review_done": "checked {processed} rejected job(s): {moved} moved to review",
     "cli.inspect_subject": "subject",
     "cli.inspect_sender": "sender",
     "cli.inspect_received": "received",

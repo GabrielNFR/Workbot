@@ -50,6 +50,7 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 | `feedback` | Feedback counts, precision, score bands and recent 👎 jobs |
 | `reparse` | Reprocess stored raw e-mails |
 | `redispatch` | Resend held/skipped jobs under the current policy |
+| `review` | Move suspected truncation rejections to review |
 | `llm-models` | List zero-priced models on the provider |
 | `fake-run` | Offline demo over the fixture |
 
@@ -164,6 +165,25 @@ Linux:
 ```bash
 python3 -m workbot redispatch --latest 1
 python3 -m workbot redispatch --url "https://www.upwork.com/jobs/~02..."
+```
+
+### `review (--url URL | --latest N) [--json]`
+
+Re-checks stored rejected jobs and moves only suspected truncation cases
+(sole `no_core` rejection plus `… more` / `... more`) to status `review`. It
+sends a review message and never creates a score or an alert. `--latest` counts
+rejected jobs; `--url` selects one.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd review --latest 5
+.\scripts\workbot.cmd review --url "https://www.upwork.com/jobs/~02..."
+```
+
+Linux:
+```bash
+python3 -m workbot review --latest 5
+python3 -m workbot review --url "https://www.upwork.com/jobs/~02..."
 ```
 
 ## Running the pipeline

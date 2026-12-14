@@ -83,6 +83,8 @@ MESSAGES = {
     "cli.reparse_llm_error": "erro de LLM no rescore: {error}",
     "cli.redispatch_empty": "nenhuma vaga held ou skipped correspondeu",
     "cli.redispatch_done": "redespachadas {processed} vaga(s): {alerts} alerta(s), {held} held, {skipped} pulada(s), {rejected} rejeitada(s), {duplicates} duplicada(s), {digests} resumo(s)",
+    "cli.review_empty": "nenhuma vaga rejeitada correspondeu",
+    "cli.review_done": "verificadas {processed} vaga(s) rejeitada(s): {moved} movida(s) para revisão",
     "cli.inspect_subject": "assunto",
     "cli.inspect_sender": "remetente",
     "cli.inspect_received": "recebido",

@@ -52,6 +52,7 @@ perfil, fonte ou uso.
 | `feedback` | Contagens, precisão, faixas de score e vagas 👎 recentes |
 | `reparse` | Reprocessa os e-mails crus guardados |
 | `redispatch` | Reenvia vagas held/skipped pela política atual |
+| `review` | Move rejeições suspeitas de truncamento para revisão |
 | `llm-models` | Lista modelos de preço zero no provedor |
 | `fake-run` | Demo offline sobre o fixture |
 
@@ -171,6 +172,25 @@ Linux:
 ```bash
 python3 -m workbot redispatch --latest 1
 python3 -m workbot redispatch --url "https://www.upwork.com/jobs/~02..."
+```
+
+### `review (--url URL | --latest N) [--json]`
+
+Reavalia vagas rejeitadas guardadas e move apenas as suspeitas de truncamento
+(rejeição só por `no_core` mais `… more` / `... more`) para o status `review`.
+Envia mensagem de revisão e nunca cria score nem alerta. `--latest` conta vagas
+rejeitadas; `--url` seleciona uma.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd review --latest 5
+.\scripts\workbot.cmd review --url "https://www.upwork.com/jobs/~02..."
+```
+
+Linux:
+```bash
+python3 -m workbot review --latest 5
+python3 -m workbot review --url "https://www.upwork.com/jobs/~02..."
 ```
 
 ## Rodando o pipeline

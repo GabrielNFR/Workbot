@@ -31,6 +31,7 @@ from .pipeline import Pipeline
 from .profile import Profile, ProfileError, load_profile
 from .redispatch import redispatch
 from .reparse import reparse
+from .review import review_rejected
 from .sources import SourceError, build_imap_source
 from .sources.imap_alert import LAST_UID_KEY, UIDVALIDITY_KEY
 from .sources.manual import TelegramCommands, parse_manual_text
@@ -144,6 +145,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     redispatch_group.add_argument("--url", help="one job URL")
     redispatch_parser.add_argument(
+        "--json", action="store_true", help="print the report as JSON"
+    )
+    review_parser = subparsers.add_parser(
+        "review",
+        parents=[common],
+        help="move suspected truncation rejections to review",
+    )
+    review_group = review_parser.add_mutually_exclusive_group(required=True)
+    review_group.add_argument("--latest", type=int, help="max newest rejected jobs")
+    review_group.add_argument("--url", help="one rejected job URL")
+    review_parser.add_argument(
         "--json", action="store_true", help="print the report as JSON"
     )
     subparsers.add_parser(
@@ -525,6 +537,32 @@ def cmd_redispatch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_review(args: argparse.Namespace) -> int:
+    settings = _load_app(args, require_telegram=True)
+    profile = _load_profile(args)
+    store = Store(settings.db_path)
+    try:
+        report = review_rejected(
+            store,
+            profile,
+            settings,
+            build_notifier(settings),
+            latest=args.latest,
+            url=args.url,
+        )
+    finally:
+        store.close()
+
+    if args.json:
+        print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if report.processed == 0:
+        print(t("cli.review_empty"))
+        return 0
+    print(t("cli.review_done", processed=report.processed, moved=report.moved))
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     settings = _load_app(args)
     store = Store(settings.db_path)
@@ -717,6 +755,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_reparse(args)
         if args.command == "redispatch":
             return cmd_redispatch(args)
+        if args.command == "review":
+            return cmd_review(args)
         if args.command == "stats":
             settings = _load_app(args)
             store = Store(settings.db_path)
