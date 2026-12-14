@@ -12,7 +12,7 @@ from ..i18n import language_name, t
 from ..models import Job
 from ..profile import Profile
 
-PROMPT_VERSION = 2
+PROMPT_VERSION = 3
 
 SYSTEM_PROMPT = """You are a filter for Upwork freelance opportunities.
 
@@ -26,9 +26,10 @@ Rules:
   it just for being small.
 - Penalize vague scope, unrealistic deadlines, too many skills for the price,
   requests for free work, and bad client signals.
-- Consider the level declared in the freelancer summary: jobs far above it
-  (5+ years, leadership, architecture) lose points; jobs that fit an early
-  career gain.
+- Match the job's experience requirement against the level declared in the
+  freelancer summary. Jobs far above it (for example 5+ years, leadership or
+  architecture) lose points; jobs at a similar level gain. The match does not
+  need to be exact: a similar experience level is enough.
 - Hard requirements: some listings have sections such as "Must have",
   "Must-have", "Minimum Requirements", "Minimum qualifications",
   "Pre-requisites", "Prerequisites", "Required skills", "Requirements" or
