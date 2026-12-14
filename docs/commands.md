@@ -122,6 +122,10 @@ Scores change; status, notifications and feedback do not. Rejected jobs lose
 their stored score, so the database does not keep a score for a job that no
 longer passes the rules.
 
+`--limit N` counts stored **e-mails** in received order (oldest first), not jobs.
+A non-alert e-mail counts toward the limit and yields no jobs. `--rescore` only
+rescoring jobs from the e-mails processed in that run.
+
 Windows:
 ```powershell
 .\scripts\workbot.cmd reparse

@@ -129,6 +129,10 @@ Com `--rescore`, também refaz o gate e o LLM sobre as vagas atualizadas. Os
 scores mudam; status, notificações e feedback não. Vaga rejeitada perde o score
 guardado, para o banco não manter score de vaga que não passa mais nas regras.
 
+`--limit N` conta **e-mails** guardados em ordem de recebimento (mais antigo
+primeiro), não vagas. Um e-mail que não é alerta conta no limite e não gera
+vagas. `--rescore` só re-pontua as vagas dos e-mails processados naquela run.
+
 Windows:
 ```powershell
 .\scripts\workbot.cmd reparse
