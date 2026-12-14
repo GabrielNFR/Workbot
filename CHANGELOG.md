@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Invalid TOML or settings now report a configuration error, and live notifications require Telegram instead of silently falling back to the console.
 - Security policy and contributing guide.
 - Docs now show the full Windows and Linux command forms; there is no installed `workbot` binary yet.
 - Docs now explain how to start the daemon again after `stop` on Windows and Linux.
