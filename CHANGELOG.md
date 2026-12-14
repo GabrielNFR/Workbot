@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Detect IMAP UIDVALIDITY changes and replay the configured initial lookback without duplicate job alerts.
+
 - CI now runs on `v*` tags, so the package artifact is built for version tags.
 
 ## 1.1.0 - 2026-12-13

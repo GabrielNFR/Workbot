@@ -126,11 +126,15 @@ class Store:
         return row["value"] if row else None
 
     def kv_set(self, key: str, value: str) -> None:
+        self.kv_set_many({key: value})
+
+    def kv_set_many(self, values: dict[str, str]) -> None:
+        """Update related metadata together in one transaction."""
         with self._conn:
-            self._conn.execute(
+            self._conn.executemany(
                 "INSERT INTO meta(key, value) VALUES(?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                (key, value),
+                values.items(),
             )
 
     # -- emails ------------------------------------------------------------

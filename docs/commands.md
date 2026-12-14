@@ -199,7 +199,7 @@ python3 -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Job descript
 
 ### `status`
 
-Shows database path, daemon PID, bootstrap state, last poll, last UID, LLM
+Shows database path, daemon PID, bootstrap state, last poll, last UID, mailbox UIDVALIDITY, LLM
 failures, counters, feedback counts and the latest jobs.
 
 ### `stats`

@@ -31,6 +31,7 @@ from .pipeline import Pipeline
 from .profile import Profile, ProfileError, load_profile
 from .reparse import reparse
 from .sources import SourceError, build_imap_source
+from .sources.imap_alert import LAST_UID_KEY, UIDVALIDITY_KEY
 from .sources.manual import TelegramCommands, parse_manual_text
 from .store import Store
 
@@ -478,7 +479,8 @@ def cmd_status(args: argparse.Namespace) -> int:
         print(f"{t('cli.status_pid'):<14}: {pid or '-'}")
         print(f"{t('cli.status_boot'):<14}: {store.kv_get('bootstrapped') or '-'}")
         print(f"{t('cli.status_poll'):<14}: {last_poll or t('cli.never')}")
-        print(f"{t('cli.status_uid'):<14}: {store.kv_get('imap_last_uid') or '0'}")
+        print(f"{t('cli.status_uid'):<14}: {store.kv_get(LAST_UID_KEY) or '0'}")
+        print(f"{t('cli.status_uidvalidity'):<14}: {store.kv_get(UIDVALIDITY_KEY) or '-'}")
         print(f"{t('cli.status_fail'):<14}: {store.kv_get('llm_consecutive_failures') or '0'}")
         print(f"{t('cli.status_stats'):<14}: {store.stats()}")
         print(f"{t('cli.status_feedback'):<14}: {store.feedback_summary()}")
