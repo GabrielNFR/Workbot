@@ -76,6 +76,7 @@ class LlmSettings:
 class NotifySettings:
     alert_min: int = 72
     digest_min: int = 55
+    min_score: int = 55
     max_per_hour: int = 6
     burst_window_min: int = 10
     burst_count: int = 3
@@ -221,6 +222,7 @@ def load_config(
                 for key, default in {
                     "alert_min": 72,
                     "digest_min": 55,
+                    "min_score": 55,
                     "max_per_hour": 6,
                     "burst_window_min": 10,
                     "burst_count": 3,
@@ -274,6 +276,8 @@ def validate_config(
         errors.append(t("config.digest_range"))
     if settings.notify.digest_min > settings.notify.alert_min:
         errors.append(t("config.digest_gt"))
+    if not 0 <= settings.notify.min_score <= 100:
+        errors.append(t("config.min_score_range"))
     if settings.notify.max_per_hour < 1:
         errors.append(t("config.max_per_hour"))
     if settings.notify.digest_delay_min < 1:

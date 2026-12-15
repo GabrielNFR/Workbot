@@ -46,8 +46,10 @@ model = "deepseek-chat"
 api_key_env = "DEEPSEEK_API_KEY"
 
 [notify]
-# Deprecated score thresholds. Delivery no longer uses them: every job that
-# passes the rules is alerted, and the digest is only the throttle overflow.
+# Minimum LLM score for an alert. Jobs below it, or with verdict "skip", are
+# skipped. Unscored jobs (LLM off) still follow the rules gate.
+min_score = 55
+# Deprecated score thresholds. The digest is only the throttle overflow.
 # alert_min = 72
 # digest_min = 55
 max_per_hour = 6

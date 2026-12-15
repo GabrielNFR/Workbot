@@ -128,10 +128,22 @@ class DispatchTests(unittest.TestCase):
         self.assertEqual(self.dispatcher.handle(job, score, []), "skip")
         self.assertEqual(self.notifier.alerts, [])
 
-    def test_low_score_still_alerts(self) -> None:
+    def test_at_min_score_alerts(self) -> None:
         job = make_job()
         self._persist(job)
-        self.assertEqual(self.dispatcher.handle(job, Score(40, "skip"), []), "alert")
+        self.assertEqual(self.dispatcher.handle(job, Score(55, "maybe"), []), "alert")
+
+    def test_below_min_score_is_skipped(self) -> None:
+        job = make_job()
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, Score(50, "skip"), []), "skip")
+        self.assertEqual(self.notifier.alerts, [])
+
+    def test_skip_verdict_is_skipped_even_with_high_score(self) -> None:
+        job = make_job()
+        self._persist(job)
+        self.assertEqual(self.dispatcher.handle(job, Score(80, "skip"), []), "skip")
+        self.assertEqual(self.notifier.alerts, [])
 
     def test_mid_score_alerts_immediately(self) -> None:
         job = make_job()

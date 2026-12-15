@@ -73,6 +73,11 @@ class CliTests(unittest.TestCase):
                 self.assertEqual(code, 2, error)
                 self.assertIn(expected, error)
 
+    def test_config_check_rejects_min_score_out_of_range(self) -> None:
+        code, error = self.config_error('[llm]\nstrategy = "off"\n[notify]\nmin_score = 101')
+        self.assertEqual(code, 2, error)
+        self.assertIn("min_score", error)
+
     def test_config_check_delivery_requires_telegram(self) -> None:
         config = (
             '[llm]\nstrategy = "off"\n[notify]\ndry_run = false'

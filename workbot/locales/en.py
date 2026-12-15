@@ -17,6 +17,7 @@ MESSAGES = {
     "config.poll": "app.poll_seconds must be >= 30",
     "config.alert_range": "notify.alert_min must be between 0 and 100",
     "config.digest_gt": "notify.digest_min cannot be greater than notify.alert_min",
+    "config.min_score_range": "notify.min_score must be between 0 and 100",
     "config.max_per_hour": "notify.max_per_hour must be >= 1",
     "config.digest_delay": "notify.digest_delay_min must be >= 1",
     "config.max_age": "gates.max_job_age_hours must be >= 1",

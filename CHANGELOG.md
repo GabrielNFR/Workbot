@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Restore a configurable score floor: `notify.min_score` defaults to 55; jobs below it or with verdict `skip` are skipped again. Unscored jobs still alert.
+
 ## 2.0.0 - 2026-12-14
 
 ### Breaking changes

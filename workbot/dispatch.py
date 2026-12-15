@@ -57,6 +57,10 @@ class Dispatcher:
             self.store.set_status(url, SKIP)
             return SKIP
 
+        if _below_score_floor(score, self.settings.notify.min_score):
+            self.store.set_status(url, SKIP)
+            return SKIP
+
         if stale(job, self.settings.gates.max_job_age_hours):
             self.store.set_status(url, SKIP)
             return SKIP
@@ -73,10 +77,13 @@ class Dispatcher:
             job = self.store.get_job(row["url"])
             if job is None:
                 continue
+            score = self.store.get_score(job.canonical_url)
+            if _below_score_floor(score, self.settings.notify.min_score):
+                self.store.set_notification_status(row["id"], "skipped")
+                self.store.set_status(job.canonical_url, SKIP)
+                continue
             try:
-                self.notifier.send_alert(
-                    Alert(job=job, score=self.store.get_score(job.canonical_url))
-                )
+                self.notifier.send_alert(Alert(job=job, score=score))
             except Exception as exc:
                 transient = _is_transient(exc)
                 self.store.set_notification_status(
@@ -100,6 +107,12 @@ class Dispatcher:
         delay = timedelta(minutes=self.settings.notify.digest_delay_min)
         ready = []
         for row in rows:
+            if _below_score_floor(
+                self.store.get_score(row["url"]),
+                self.settings.notify.min_score,
+            ):
+                self.store.set_status(row["url"], SKIP)
+                continue
             created = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
             if force or len(rows) >= 3 or now - created >= delay:
                 ready.append(row)
@@ -157,6 +170,14 @@ class Dispatcher:
             now - timedelta(minutes=self.settings.notify.burst_window_min), kind=ALERT
         )
         return burst >= self.settings.notify.burst_count
+
+
+def _below_score_floor(score: Score | None, minimum: int) -> bool:
+    if score is None:
+        return False
+    if score.verdict == "skip":
+        return True
+    return score.score is not None and score.score < minimum
 
 
 def _is_transient(exc: Exception) -> bool:

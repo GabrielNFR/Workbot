@@ -50,7 +50,7 @@ The daemon never opens a connection to Upwork. Only IMAP, LLM and Telegram.
 2. The parser produces `Job[]`; dedupe by job id.
 3. Every new job goes through the gate: budget, dealbreakers, core skill, client, proposals.
 4. Survivors go to the LLM in batches of 8. The chain tries the pinned free model, then the `openrouter/free` router, and only then the paid provider. The prompt carries headline, freelancer summary (level and proof), floors, core/strong/avoid skills and dealbreakers.
-5. Dispatch: every survivor becomes an individual alert unless the throttle holds it for a digest; stale jobs are skipped. Feedback goes to SQLite.
+5. Dispatch: every survivor with score >= `notify.min_score` (or unscored) becomes an individual alert unless the throttle holds it for a digest; below-floor, `verdict=skip`, and stale jobs are skipped. Feedback goes to SQLite.
 
 Relative posting times are measured from the e-mail's Date header, not the poll time. Date-only labels use the end of the indicated local date (never later than the receipt time); if a posting label cannot be read, the e-mail Date is used as a fallback. The parser records which estimate it used.
 
@@ -117,7 +117,7 @@ payload size therefore does not depend on the job URL length.
 - **LLM chain on failure, not on quality.** Escalating because "the score looked low" would make cost unpredictable and scores incomparable.
 - **No quiet hours.** The user controls silence in Telegram itself; the system only caps volume.
 - **Digest instead of a flood.** More than 3 alerts in 10 minutes, or 6 in an hour, become one message.
-- **Score is advisory.** Every job that passes the gate alerts unless the throttle holds it; the score is shown, not used to drop jobs.
+- **Score is a quality floor.** Every job above `notify.min_score` that passes the gate alerts unless the throttle holds it; below the floor or `verdict=skip` is skipped. The score does not choose between alert and digest.
 - **No secrets in files.** Keys live in environment variables only; CI fails if a secret pattern is committed.
 - **Single instance by OS lock.** The daemon locks `daemon.lock` and writes its PID to `daemon.pid`. A second start fails fast instead of double polling, and `workbot stop` uses the sidecar PID to end the process.
 - **One language switch, no gettext.** `workbot/i18n.py` loads two plain dictionaries (`en`, `pt-BR`) and every component receives the active language explicitly. The CLI sets it from config, `--lang` or `WORKBOT_LANG`. Logs stay English; reasons already stored keep the language they were written in.

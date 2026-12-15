@@ -54,8 +54,8 @@ class RedispatchTests(unittest.TestCase):
         self.assertEqual(len(self.notifier.alerts), 1)
         self.assertEqual(self.store.list_jobs(status="notified")[0]["url"], job.canonical_url)
 
-    def test_skipped_low_score_job_is_alerted_under_new_policy(self) -> None:
-        self._add("skipped", score=35)
+    def test_skipped_job_at_floor_is_alerted(self) -> None:
+        self._add("skipped", score=55)
 
         report = redispatch(
             self.store, self.profile, self.settings, self.notifier, latest=1
@@ -63,6 +63,17 @@ class RedispatchTests(unittest.TestCase):
 
         self.assertEqual(report.alerts, 1)
         self.assertEqual(len(self.notifier.alerts), 1)
+
+    def test_skipped_below_floor_stays_skipped(self) -> None:
+        self._add("skipped", score=35)
+
+        report = redispatch(
+            self.store, self.profile, self.settings, self.notifier, latest=1
+        )
+
+        self.assertEqual(report.alerts, 0)
+        self.assertEqual(report.skipped, 1)
+        self.assertEqual(self.notifier.alerts, [])
 
     def test_url_selects_only_one_job(self) -> None:
         first = self._add("held")

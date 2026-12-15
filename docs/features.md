@@ -65,8 +65,11 @@ Every rejection stores human-readable reasons. The rules never call the network.
 
 ## Dispatch
 
-- Every job that passes the gate and hard requirements: individual alert with its score shown.
-- The LLM score is informational; it no longer decides alert versus digest. A failed `hard_requirements_met` flag still skips the job.
+- Every job that passes the gate, hard requirements and `notify.min_score`
+  (default 55), or is unscored: individual alert with its score shown.
+- The LLM score no longer decides alert versus digest, but it is a quality
+  floor: score below `min_score` or verdict `skip` is skipped. A failed
+  `hard_requirements_met` flag still skips the job.
 - Unscored jobs (LLM off or outage) follow the same alert caps; an incomplete LLM batch is a provider failure and falls back.
 - More than 3 alerts in 10 minutes: one digest.
 - More than 6 alerts in an hour: held for the next digest window.
@@ -124,7 +127,7 @@ SQLite with WAL and additive migrations:
 | `jobs` | Normalized job fields, status |
 | `rules` | Gate verdict and reasons per job |
 | `scores` | LLM score, fits, gaps, risks, angle, provider |
-| `notifications` | Channel, kind, status (`pending`, `failed`, `failed_permanent`, `sent`) and timestamp |
+| `notifications` | Channel, kind, status (`pending`, `failed`, `failed_permanent`, `sent`, `skipped`) and timestamp |
 | `feedback` | 👍/👎 per job |
 | `meta` | Key/value state (UID cursor, bootstrap, offsets) |
 
@@ -171,7 +174,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 158 offline tests, no network in the suite.
+- 162 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the
