@@ -87,6 +87,7 @@ language = "pt-BR"   # ou "en"
 
 | O que faz | Windows | Linux |
 |---|---|---|
+| Cria config/perfil interativamente | `.\scripts\workbot.cmd init` | `python3 -m workbot init` |
 | Inspeciona um e-mail | `.\scripts\workbot.cmd inspect-mail arquivo.eml` | `python3 -m workbot inspect-mail arquivo.eml` |
 | Roda o pipeline sobre um e-mail | `.\scripts\workbot.cmd replay arquivo.eml` | `python3 -m workbot replay arquivo.eml` |
 | Um ciclo de leitura | `.\scripts\workbot.cmd run` | `python3 -m workbot run` |
@@ -141,7 +142,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 162 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 170 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

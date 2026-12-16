@@ -36,6 +36,7 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 | Command | Purpose |
 |---|---|
 | `version` | Print the version |
+| `init` | Create config.toml and profile.toml interactively |
 | `config-check` | Validate the config and profile |
 | `selftest` | Check database, IMAP, Telegram and LLM |
 | `inspect-mail` | Show what the parser extracts from one `.eml` |
@@ -66,6 +67,33 @@ Windows:
 Linux:
 ```bash
 python3 -m workbot version
+```
+
+### `init [--force]`
+
+Runs the interactive setup wizard and writes `config.toml` and `profile.toml`
+from package templates. It prompts for language, IMAP user, Gmail label/mailbox,
+optional Telegram chat id, dry-run mode, headline, summary, rate floors, and
+core/strong/avoid skills plus dealbreaker phrases. List fields take one item
+per line; an empty line ends the list. An empty chat id leaves `[telegram]`
+commented.
+
+The generated files are validated with the normal config/profile loaders; no
+secret is written or read. `--config` and `--profile` select the output paths;
+`--lang` preselects the prompt language. Existing files are refused unless
+`--force` is passed. On success it prints the environment variable names to
+set and the next `config-check`/`selftest`/`backfill`/`run` commands.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd init
+.\scripts\workbot.cmd init --force
+```
+
+Linux:
+```bash
+python3 -m workbot init
+python3 -m workbot init --force
 ```
 
 ### `config-check`

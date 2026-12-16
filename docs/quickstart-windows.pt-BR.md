@@ -18,27 +18,26 @@ Do zero a um daemon rodando no Windows 10/11. Todo comando roda no
 cd $env:USERPROFILE
 git clone https://github.com/GabrielNFR/Workbot.git WorkBot
 cd WorkBot
-Copy-Item config.example.toml config.toml
-Copy-Item profile.example.toml profile.toml
+.\scripts\workbot.cmd init
 ```
 
-Edite os dois arquivos:
+O assistente pergunta idioma, usuário IMAP, label do Gmail, chat id opcional do
+Telegram, modo dry-run e os campos do perfil. Ele cria `config.toml` e
+`profile.toml`, valida os dois pelos loaders normais e imprime o checklist de
+segredos. Arquivos existentes são recusados sem `--force`.
+
+Alternativa manual:
 
 ```powershell
+Copy-Item config.example.toml config.toml
+Copy-Item profile.example.toml profile.toml
 notepad config.toml
 notepad profile.toml
 ```
 
-No `config.toml`, no mínimo:
-
-- `imap.user` = seu endereço de e-mail;
-- `imap.mailbox` = o label onde os alertas chegam (`WorkBot`);
-- `[telegram].chat_id` = seu chat id numérico;
-- `[app].language` = `"en"` ou `"pt-BR"`;
-- `notify.dry_run = true` nas primeiras execuções.
-
-No `profile.toml`, defina seus valores, skills core, dealbreakers e o
-`summary` opcional escrito em primeira pessoa.
+Nesse caminho, defina pelo menos `imap.user`, `imap.mailbox`, o
+`[telegram].chat_id` opcional, `[app].language`, `notify.dry_run` e os valores,
+skills e dealbreakers do perfil.
 
 ## 3. Crie a senha de app e o bot
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `workbot init`: an interactive setup wizard that generates and validates `config.toml` and `profile.toml` from package templates, refuses to overwrite without `--force`, and prints the secrets checklist without writing secrets.
 - Restore a configurable score floor: `notify.min_score` defaults to 55; jobs below it or with verdict `skip` are skipped again. Unscored jobs still alert.
 
 ## 2.0.0 - 2026-12-14

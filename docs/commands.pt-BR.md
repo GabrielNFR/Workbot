@@ -38,6 +38,7 @@ perfil, fonte ou uso.
 | Comando | Para que serve |
 |---|---|
 | `version` | Imprime a versão |
+| `init` | Cria config.toml e profile.toml interativamente |
 | `config-check` | Valida config e perfil |
 | `selftest` | Checa banco, IMAP, Telegram e LLM |
 | `inspect-mail` | Mostra o que o parser extrai de um `.eml` |
@@ -68,6 +69,32 @@ Windows:
 Linux:
 ```bash
 python3 -m workbot version
+```
+
+### `init [--force]`
+
+Roda o assistente de setup e cria `config.toml` e `profile.toml` a partir dos
+templates do pacote. Pergunta idioma, usuário IMAP, rótulo/caixa do Gmail, chat
+id do Telegram opcional, modo dry-run, headline, resumo, pisos de preço e
+skills core/strong/avoid e frases de dealbreaker. Listas são digitadas uma por
+linha; uma linha vazia encerra. Chat id vazio deixa `[telegram]` comentado.
+
+Os arquivos gerados passam pelos loaders normais de config/perfil; nenhum
+segredo é lido ou escrito. `--config` e `--profile` escolhem os caminhos de
+saída; `--lang` pré-seleciona o idioma. Arquivos existentes são recusados sem
+`--force`. No sucesso, imprime os nomes das variáveis de ambiente a definir e
+os próximos comandos `config-check`/`selftest`/`backfill`/`run`.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd init
+.\scripts\workbot.cmd init --force
+```
+
+Linux:
+```bash
+python3 -m workbot init
+python3 -m workbot init --force
 ```
 
 ### `config-check`

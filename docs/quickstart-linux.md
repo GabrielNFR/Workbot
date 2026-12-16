@@ -19,27 +19,26 @@ project root.
 cd ~
 git clone https://github.com/GabrielNFR/Workbot.git WorkBot
 cd WorkBot
-cp config.example.toml config.toml
-cp profile.example.toml profile.toml
+python3 -m workbot init
 ```
 
-Edit both files:
+The wizard prompts for language, IMAP user, Gmail label, optional Telegram chat
+id, dry-run mode and the profile fields. It writes `config.toml` and
+`profile.toml`, validates both with the normal loaders, and prints the secrets
+checklist. Existing files are refused unless you pass `--force`.
+
+Manual alternative:
 
 ```bash
+cp config.example.toml config.toml
+cp profile.example.toml profile.toml
 nano config.toml
 nano profile.toml
 ```
 
-In `config.toml`, at minimum:
-
-- `imap.user` = your e-mail address;
-- `imap.mailbox` = the label where the alerts arrive (`WorkBot`);
-- `[telegram].chat_id` = your numeric chat id;
-- `[app].language` = `"en"` or `"pt-BR"`;
-- `notify.dry_run = true` for the first runs.
-
-In `profile.toml`, set your rates, core skills, dealbreakers and the optional
-`summary` paragraph written in the first person.
+In that path, set at least `imap.user`, `imap.mailbox`, the optional
+`[telegram].chat_id`, `[app].language`, `notify.dry_run`, and the profile rates,
+skills and dealbreakers.
 
 ## 3. Create the app password and the bot
 

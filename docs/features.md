@@ -2,6 +2,16 @@
 
 What WorkBot does today, as implemented, not as aspiration.
 
+## Setup
+
+- `workbot init` interactively creates `config.toml` and `profile.toml` from
+  package templates, validates both with the normal loaders, and prints the
+  secrets checklist and next commands; it never stores secret values.
+- Existing files are refused unless `--force` is passed. An empty Telegram chat
+  id leaves `[telegram]` commented.
+- Generated TOML preserves quotes, accents and commas; skill and dealbreaker
+  lists are entered one item per line.
+
 ## Source
 
 - **IMAP polling** every `app.poll_seconds` (default 120 s), against a mailbox
@@ -174,7 +184,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 162 offline tests, no network in the suite.
+- 170 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

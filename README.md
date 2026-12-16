@@ -87,6 +87,7 @@ language = "en"   # or "pt-BR"
 
 | What it does | Windows | Linux |
 |---|---|---|
+| Create config/profile interactively | `.\scripts\workbot.cmd init` | `python3 -m workbot init` |
 | Inspect one e-mail | `.\scripts\workbot.cmd inspect-mail file.eml` | `python3 -m workbot inspect-mail file.eml` |
 | Run the pipeline over one e-mail | `.\scripts\workbot.cmd replay file.eml` | `python3 -m workbot replay file.eml` |
 | One read cycle | `.\scripts\workbot.cmd run` | `python3 -m workbot run` |
@@ -141,7 +142,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 162 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 170 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

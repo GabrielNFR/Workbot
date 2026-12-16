@@ -22,6 +22,7 @@ from .config import (
 from .daemon import run_forever
 from .feedback import feedback_report
 from .i18n import set_language, t
+from .init_wizard import run_init
 from .logging_setup import setup_logging
 from .lockfile import AlreadyRunning, InstanceLock, read_pid
 from .notify import build_notifier
@@ -76,6 +77,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--delivery",
         action="store_true",
         help="require Telegram settings when dry_run is false",
+    )
+    init_parser = subparsers.add_parser(
+        "init",
+        parents=[common],
+        help="create config.toml and profile.toml interactively",
+    )
+    init_parser.add_argument(
+        "--force", action="store_true", help="overwrite existing files"
     )
 
     inspect = subparsers.add_parser(
@@ -194,6 +203,15 @@ def _off_llm(settings: AppSettings) -> LlmClient:
 
     return LlmClient(
         replace(settings.llm, strategy="off"), language=settings.language
+    )
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    return run_init(
+        Path(getattr(args, "config", None) or "config.toml"),
+        Path(args.profile or DEFAULT_PROFILE),
+        force=bool(args.force),
+        default_language=_explicit_language(args) or "en",
     )
 
 
@@ -723,6 +741,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "version":
             print(f"workbot {__version__}")
             return 0
+        if args.command == "init":
+            return cmd_init(args)
         if args.command == "config-check":
             settings = _load_app(
                 args, require_imap=args.imap, require_telegram=args.delivery
