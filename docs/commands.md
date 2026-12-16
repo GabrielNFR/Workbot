@@ -2,20 +2,20 @@
 
 [English](commands.md) | [Português](commands.pt-BR.md)
 
-Complete CLI reference. Run every command from the project root.
+Complete CLI reference. Run the clone examples from the project root.
 
-## There is no `workbot` executable
+## Running the CLI
 
-The project is not packaged as a binary yet. `workbot` is the CLI name; invoke it as:
+After `uv tool install .` from a clone, run `workbot <command>` directly. For a one-off trial in the checkout, run `uvx --from . workbot version`. For the installed CLI, a relative `app.data_dir` is resolved from the config file's directory; clone invocations still resolve it from the project root.
+
+The clone launchers are unchanged:
 
 | Platform | Full form |
 |---|---|
 | Windows | `.\scripts\workbot.cmd <command>` |
 | Linux | `python3 -m workbot <command>` |
 
-Every example below shows both forms. Typing only `workbot` fails with
-"command not found". On Windows the launcher also loads secrets and the CA
-bundle.
+Every example below shows both clone forms. On Windows the launcher also loads secrets and the CA bundle.
 
 Windows and Linux differ in launcher, autostart, secret persistence and how a
 process is stopped. The complete comparison is in [platforms.md](platforms.md).
@@ -290,7 +290,7 @@ Requires the provider API key. Use it when a free model ID changes.
 
 ### `fake-run`
 
-Runs the whole pipeline over `tests/fixtures/emails/sample_alert.eml` in a
+Runs the whole pipeline over `workbot/examples/sample_alert.eml` in a
 temporary database, with the LLM off. Deterministic and offline, used by CI.
 
 ## Telegram commands

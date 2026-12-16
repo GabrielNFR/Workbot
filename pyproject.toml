@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "workbot"
+description = "Filter Upwork job alert emails against your requirements."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dynamic = ["version"]
+
+[project.scripts]
+workbot = "workbot.cli:main"
+
+[tool.hatch.version]
+path = "workbot/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["workbot"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"config.example.toml" = "workbot/examples/config.example.toml"
+"profile.example.toml" = "workbot/examples/profile.example.toml"
+
+[tool.hatch.build.targets.sdist]
+include = ["/workbot", "/config.example.toml", "/profile.example.toml", "/README.md", "/LICENSE"]

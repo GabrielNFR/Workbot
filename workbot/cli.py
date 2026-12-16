@@ -8,12 +8,14 @@ import os
 import signal
 import sys
 import time
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 from . import __version__
 from .analyze.llm import LlmClient, list_free_models
 from .config import (
     PROJECT_ROOT,
+    RUNNING_FROM_CHECKOUT,
     AppSettings,
     ConfigError,
     load_config,
@@ -38,7 +40,8 @@ from .sources.manual import TelegramCommands, parse_manual_text
 from .store import Store
 
 DEFAULT_PROFILE = "profile.toml"
-DEFAULT_FIXTURE = PROJECT_ROOT / "tests" / "fixtures" / "emails" / "sample_alert.eml"
+EXAMPLE_DIR = Path(__file__).resolve().parent / "examples"
+DEFAULT_FIXTURE = EXAMPLE_DIR / "sample_alert.eml"
 
 
 def _read_email(path: str) -> bytes:
@@ -598,18 +601,15 @@ def cmd_status(args: argparse.Namespace) -> int:
 
 
 def cmd_fake_run() -> int:
-    import shutil
-    import uuid
     from dataclasses import replace
 
-    data_dir = PROJECT_ROOT / ".ci-tmp" / uuid.uuid4().hex
-    data_dir.mkdir(parents=True, exist_ok=True)
-    try:
+    configuration_dir = PROJECT_ROOT if RUNNING_FROM_CHECKOUT else EXAMPLE_DIR
+    with TemporaryDirectory(prefix="workbot-fake-run-") as data_dir:
         settings = replace(
-            load_config(PROJECT_ROOT / "config.example.toml"),
-            data_dir=data_dir,
+            load_config(configuration_dir / "config.example.toml"),
+            data_dir=Path(data_dir),
         )
-        profile = load_profile(PROJECT_ROOT / "profile.example.toml")
+        profile = load_profile(configuration_dir / "profile.example.toml")
         parsed = parse_email(DEFAULT_FIXTURE.read_bytes())
         for job in parsed.jobs:
             # The fixture is a frozen e-mail; without this the age gate would
@@ -620,8 +620,6 @@ def cmd_fake_run() -> int:
         return _process_jobs(
             settings, profile, parsed.jobs, bootstrap=False, no_llm=True, console=True
         )
-    finally:
-        shutil.rmtree(data_dir, ignore_errors=True)
 
 
 def cmd_selftest(args: argparse.Namespace) -> int:

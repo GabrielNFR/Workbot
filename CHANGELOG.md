@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build a Python wheel with an installable `workbot` command, keeping existing clone launchers available.
+
 - Restore a configurable score floor: `notify.min_score` defaults to 55; jobs below it or with verdict `skip` are skipped again. Unscored jobs still alert.
 
 ## 2.0.0 - 2026-12-14

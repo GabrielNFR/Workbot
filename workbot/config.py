@@ -12,6 +12,7 @@ from typing import Any
 from .i18n import available, normalize_language, set_language, t
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+RUNNING_FROM_CHECKOUT = (PROJECT_ROOT / "config.example.toml").is_file()
 
 STRATEGIES = {"free_then_paid", "free_only", "paid_only", "off"}
 UNKNOWN_BUDGET_POLICIES = {"allow", "reject"}
@@ -202,7 +203,8 @@ def load_config(
     if data_dir_raw:
         data_dir = Path(data_dir_raw).expanduser()
         if not data_dir.is_absolute():
-            data_dir = PROJECT_ROOT / data_dir
+            base_dir = PROJECT_ROOT if RUNNING_FROM_CHECKOUT else config_path.resolve().parent
+            data_dir = base_dir / data_dir
     else:
         data_dir = default_data_dir()
 

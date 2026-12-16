@@ -2,6 +2,7 @@ import unittest
 from datetime import datetime, timezone
 
 from tests.helpers import (
+    FIXTURE_EMAIL,
     PROJECT_ROOT,
     cleanup_data_dir,
     make_data_dir,
@@ -138,7 +139,7 @@ class ReparseTests(unittest.TestCase):
         )
 
     def test_rescore_removes_score_when_rules_reject(self) -> None:
-        raw = (FIXTURES / "sample_alert.eml").read_bytes()
+        raw = FIXTURE_EMAIL.read_bytes()
         self.store.save_email("<sample@x>", "3", "2026-12-12", raw, 1)
         reparse(self.store)
         rejected_url = parse_email(raw).jobs[1].canonical_url

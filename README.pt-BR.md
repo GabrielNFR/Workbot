@@ -18,14 +18,15 @@ O feedback é guardado como o último voto por vaga. O `workbot status` conta e 
 
 ## Como rodar os comandos
 
-**Não existe um executável `workbot` instalado ainda.** Rode todo comando a partir da raiz do projeto:
+Com Python 3.11+ e [uv](https://docs.astral.sh/uv/getting-started/installation/), rode estes comandos uma vez a partir de um clone local:
 
-| Plataforma | Forma |
-|---|---|
-| Windows (PowerShell) | `.\scripts\workbot.cmd <comando>` |
-| Linux | `python3 -m workbot <comando>` |
+```sh
+uv tool install .  # mantém o comando instalado para uso como daemon
+workbot version
+uvx --from . workbot version     # testa o CLI sem instalar um comando permanente
+```
 
-Exemplo: `.\scripts\workbot.cmd status` no Windows, `python3 -m workbot status` no Linux. Digitar só `workbot` dá "comando não encontrado"; o binário só existe depois de empacotar e instalar o projeto.
+Este processo não publica o projeto no PyPI. O comando instalado lê `config.toml` e `profile.toml` da pasta atual, a menos que você informe caminhos explícitos. Veja [Comandos](docs/commands.pt-BR.md). Em um clone, você ainda pode usar `python3 -m workbot` (Linux) ou `.\scripts\workbot.cmd` (Windows).
 
 ## O problema
 

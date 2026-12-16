@@ -20,6 +20,7 @@ dist/
 # Real captured emails (only redacted fixtures belong in tests/fixtures)
 *.eml
 !tests/fixtures/emails/*.eml
+!workbot/examples/sample_alert.eml
 
 # Editors / OS
 .idea/

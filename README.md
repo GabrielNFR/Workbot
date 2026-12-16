@@ -18,14 +18,15 @@ Feedback is stored as the latest vote per job. `workbot status` counts it and `w
 
 ## Running the commands
 
-There is **no `workbot` executable installed yet**. Run every command from the project root:
+With Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/), run these commands once from a local checkout:
 
-| Platform | Form |
-|---|---|
-| Windows (PowerShell) | `.\scripts\workbot.cmd <command>` |
-| Linux | `python3 -m workbot <command>` |
+```sh
+uv tool install .  # keep the command installed for regular daemon use
+workbot version
+uvx --from . workbot version     # try the CLI without installing a persistent command
+```
 
-Example: `.\scripts\workbot.cmd status` on Windows, `python3 -m workbot status` on Linux. Typing only `workbot` will fail with "command not found"; the binary exists only after the project is packaged and installed.
+The project is not published to PyPI by this workflow. The installed command reads `config.toml` and `profile.toml` from your working directory unless you pass explicit paths. See [Commands](docs/commands.md). You can still run `python3 -m workbot` (Linux) or `.\scripts\workbot.cmd` (Windows) from a clone.
 
 ## The problem
 
