@@ -18,7 +18,7 @@ from workbot.config import (
 from workbot.models import Client, Job, utcnow
 from workbot.profile import Profile, Rates
 
-FIXTURE_EMAIL = PROJECT_ROOT / "tests" / "fixtures" / "emails" / "sample_alert.eml"
+FIXTURE_EMAIL = PROJECT_ROOT / "workbot" / "examples" / "sample_alert.eml"
 CI_TMP = PROJECT_ROOT / ".ci-tmp"
 
 

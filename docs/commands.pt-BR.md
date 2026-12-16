@@ -2,20 +2,20 @@
 
 [English](commands.md) | [Português](commands.pt-BR.md)
 
-Referência completa do CLI. Rode todo comando a partir da raiz do projeto.
+Referência completa do CLI. Rode os exemplos para clones a partir da raiz do projeto.
 
-## Não existe um executável `workbot`
+## Como rodar o CLI
 
-O projeto ainda não é instalado como binário. `workbot` é o nome do CLI; invoque assim:
+Após rodar `uv tool install .` em um clone, use `workbot <comando>` diretamente. Para testar sem instalar o comando permanentemente, rode `uvx --from . workbot version` no clone. Com o CLI instalado, um `app.data_dir` relativo é resolvido a partir da pasta do arquivo de configuração. Em um clone, o caminho continua relativo à raiz do projeto.
+
+Os launchers para clones continuam funcionando:
 
 | Plataforma | Forma completa |
 |---|---|
 | Windows | `.\scripts\workbot.cmd <comando>` |
 | Linux | `python3 -m workbot <comando>` |
 
-Todos os exemplos abaixo mostram as duas formas. Digitar só `workbot` dá
-"comando não encontrado". No Windows o launcher também carrega segredos e o
-bundle de certificados.
+Os exemplos abaixo mostram as duas formas para clones. No Windows, o launcher também carrega segredos e o bundle de certificados.
 
 Windows e Linux diferem no launcher, no autostart, na persistência dos segredos
 e na forma de parar o processo. A comparação completa está em
@@ -297,7 +297,7 @@ Exige a chave do provedor. Use quando um ID de modelo grátis mudar.
 
 ### `fake-run`
 
-Roda o pipeline inteiro sobre `tests/fixtures/emails/sample_alert.eml` em um
+Roda o pipeline inteiro sobre `workbot/examples/sample_alert.eml` em um
 banco temporário, com o LLM desligado. Determinístico e offline, usado pelo CI.
 
 ## Comandos do Telegram

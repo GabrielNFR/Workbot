@@ -4,7 +4,7 @@ current process, then forwards every argument to `python -m workbot`.
 
   .\scripts\workbot.ps1 selftest
   .\scripts\workbot.ps1 daemon
-  .\scripts\workbot.ps1 --config .ci-tmp\replay.toml replay tests\fixtures\emails\sample_alert.eml
+  .\scripts\workbot.ps1 --config .ci-tmp\replay.toml replay workbot\examples\sample_alert.eml
 
 Why this exists: `setx` only affects processes started afterwards. A terminal
 opened before `setx`, or a terminal inherited from another app, will not see

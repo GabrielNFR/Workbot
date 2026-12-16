@@ -2,7 +2,8 @@
 # Secrets never live here: they are read from environment variables.
 
 [app]
-# Relative paths resolve against the project root. Empty means
+# Relative paths resolve against the project root in a clone, or against
+# this file's directory for installed commands. Empty means
 # %LOCALAPPDATA%\WorkBot on Windows, ~/.local/share/WorkBot elsewhere.
 data_dir = ".workbot"
 # Message language: "en" or "pt-BR". Override with WORKBOT_LANG or --lang.
