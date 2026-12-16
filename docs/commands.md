@@ -96,6 +96,43 @@ python3 -m workbot init
 python3 -m workbot init --force
 ```
 
+Example session (each line is the answer typed at the previous prompt):
+
+```text
+Language (en/pt-BR) [default: en]: en
+IMAP user e-mail: you@gmail.com
+Gmail label/mailbox [default: INBOX]: WorkBot
+Telegram chat id (optional; Enter leaves [telegram] commented): 123456789
+Dry-run notifications? [Y/n]: y
+Profile headline (optional): Full-stack developer, APIs and React
+Profile summary (optional): Example summary with ação, "quotes", and commas.
+Hourly minimum in USD [default: 20]: 20
+Fixed minimum in USD [default: 100]: 100
+Core skills (one per line; empty line to finish):
+> Python
+> React
+> TypeScript
+>
+Strong skills (one per line; empty line to finish):
+> PostgreSQL
+> Docker
+>
+Avoid skills (one per line; empty line to finish):
+> WordPress
+> PHP
+>
+Dealbreaker phrases (one per line; empty line to finish):
+> unpaid test
+> free work
+>
+```
+
+The `>` prompt is the wizard's list item prompt. The empty `>` line ends
+each list; do not use comma-separated lines for lists. Quotes, accents and
+commas inside an item are kept. Booleans accept `y`/`yes`/`s`/`sim` or
+`n`/`no`/`não`; Enter accepts the default. Leaving the chat id empty writes
+`[telegram]` as comments instead of an active section.
+
 ### `config-check`
 
 Validates both TOML files. With `--imap`, also requires IMAP user and app password. With `--delivery`, also requires `[telegram]`, `chat_id` and the token variable when `notify.dry_run = false`; it never calls the network, and it is a no-op when `dry_run = true`. Invalid TOML or settings exit with code 2. For `run`, `backfill`, `daemon`, and `add` with `notify.dry_run = false`, configure a Telegram chat ID and set the token environment variable named by `telegram.token_env` before running WorkBot. It no longer falls back to console delivery when live notifications are enabled.

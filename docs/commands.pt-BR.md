@@ -97,6 +97,43 @@ python3 -m workbot init
 python3 -m workbot init --force
 ```
 
+Exemplo de sessão (cada linha é a resposta digitada no prompt anterior):
+
+```text
+Idioma (en/pt-BR) [padrão: en]: pt-BR
+E-mail do usuário IMAP: you@gmail.com
+Rótulo/caixa do Gmail [padrão: INBOX]: WorkBot
+Chat id do Telegram (opcional; Enter deixa [telegram] comentado): 123456789
+Notificações em dry-run? [S/n]: s
+Headline do perfil (opcional): Desenvolvedor Full-Stack, APIs e React
+Resumo do perfil (opcional): Resumo de exemplo com ação, "aspas" e vírgulas.
+Piso hourly em USD [padrão: 20]: 20
+Piso fixo em USD [padrão: 100]: 100
+Skills core (um por linha; linha vazia para terminar):
+> Python
+> React
+> TypeScript
+>
+Skills fortes (um por linha; linha vazia para terminar):
+> PostgreSQL
+> Docker
+>
+Skills a evitar (um por linha; linha vazia para terminar):
+> WordPress
+> PHP
+>
+Frases de dealbreaker (um por linha; linha vazia para terminar):
+> unpaid test
+> free work
+>
+```
+
+O prompt `>` é o prompt de item da lista. A linha `>` vazia encerra cada
+lista; não use linhas separadas por vírgula para listas. Aspas, acentos e
+vírgulas dentro de um item são preservados. Booleanos aceitam `s`/`sim` ou
+`n`/`não` (e `y`/`yes`/`no`); Enter aceita o padrão. Chat id vazio grava
+`[telegram]` como comentário, não como seção ativa.
+
 ### `config-check`
 
 Valida os dois arquivos TOML. Com `--imap`, também exige usuário e senha de app
