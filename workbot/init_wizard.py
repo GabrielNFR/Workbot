@@ -86,7 +86,7 @@ def _telegram_block(chat_id: int | None) -> str:
 
 
 def render_config(values: InitValues) -> str:
-    return _template("config.toml.tmpl").substitute(
+    return _template("config_template.tmpl").substitute(
         language=_toml_string(values.language),
         imap_user=_toml_string(values.imap_user),
         mailbox=_toml_string(values.mailbox),
@@ -96,7 +96,7 @@ def render_config(values: InitValues) -> str:
 
 
 def render_profile(values: InitValues) -> str:
-    return _template("profile.toml.tmpl").substitute(
+    return _template("profile_template.tmpl").substitute(
         headline=_toml_string(values.headline),
         summary=_toml_string(values.summary),
         hourly_min_usd=str(float(values.hourly_min_usd)),
