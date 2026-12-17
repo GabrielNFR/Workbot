@@ -1,7 +1,13 @@
 import unittest
 
 from tests.helpers import make_job, make_profile
-from workbot.analyze.rules import Gatekeeper, normalize
+from workbot.analyze.rules import (
+    Gatekeeper,
+    hard_requirement_items,
+    is_truncated,
+    normalize,
+    suspected_truncation,
+)
 from workbot.config import GatesSettings
 from workbot.models import Client
 
@@ -87,6 +93,119 @@ class RuleTests(unittest.TestCase):
         job = make_job(budget_min_usd=None, budget_max_usd=None, budget_raw=None)
         verdict = gate.evaluate(job)
         self.assertTrue(any("budget desconhecido" in signal for signal in verdict.signals))
+
+    def test_hard_requirements_match_with_core_and_strong(self) -> None:
+        verdict = self.gate.evaluate(
+            make_job(description="Must have: Kubernetes, React, Go")
+        )
+        self.assertNotIn("hard_requirements", verdict.codes)
+        self.assertEqual(verdict.verdict, "pass")
+
+        verdict = self.gate.evaluate(
+            make_job(description="Must have: Kubernetes, Postgres")
+        )
+        self.assertNotIn("hard_requirements", verdict.codes)
+
+    def test_hard_requirements_no_match_rejects(self) -> None:
+        verdict = self.gate.evaluate(
+            make_job(description="We use Python.\nMust have: Kubernetes, Go")
+        )
+        self.assertEqual(verdict.verdict, "reject")
+        self.assertIn("hard_requirements", verdict.codes)
+        self.assertTrue(
+            any("hard requirements not met" in reason for reason in verdict.reasons)
+        )
+        self.assertNotIn("no_core", verdict.codes)
+
+    def test_hard_requirements_avoid_does_not_count(self) -> None:
+        verdict = self.gate.evaluate(make_job(description="Must have: PHP"))
+        self.assertEqual(verdict.verdict, "reject")
+        self.assertIn("hard_requirements", verdict.codes)
+
+    def test_generic_hard_requirements_are_ignored(self) -> None:
+        verdict = self.gate.evaluate(
+            make_job(description="Must have: API and web development")
+        )
+        self.assertNotIn("hard_requirements", verdict.codes)
+        self.assertEqual(verdict.verdict, "pass")
+
+    def test_hard_requirement_section_labels(self) -> None:
+        for label in (
+            "Must-have",
+            "Minimum Requirements",
+            "Pre-requisites",
+            "Prerequisites",
+            "Required skills",
+        ):
+            with self.subTest(label=label):
+                verdict = self.gate.evaluate(
+                    make_job(description=f"{label}: Kubernetes")
+                )
+                self.assertIn("hard_requirements", verdict.codes)
+
+    def test_nice_to_have_is_not_a_hard_section(self) -> None:
+        job = make_job(
+            title="Senior Developer",
+            description=(
+                "Must have: Kubernetes\n"
+                "Nice to have: Python"
+            ),
+        )
+        verdict = self.gate.evaluate(job)
+        self.assertIn("hard_requirements", verdict.codes)
+        self.assertEqual(
+            hard_requirement_items(job.description),
+            ["Kubernetes"],
+        )
+
+    def test_hard_requirement_parser_handles_bullets_and_generics(self) -> None:
+        description = (
+            "Requirements:\n"
+            "- Kubernetes\n"
+            "- React\n"
+            "Nice to have:\n"
+            "- Python\n"
+        )
+        self.assertEqual(
+            hard_requirement_items(description),
+            ["Kubernetes", "React"],
+        )
+        self.assertEqual(
+            hard_requirement_items("Must have: API, web development"),
+            [],
+        )
+
+    def test_truncated_hard_requirement_does_not_preempt_review(self) -> None:
+        job = make_job(
+            title="Senior Developer",
+            description="We need help. Must have: Kubernetes … more",
+        )
+        verdict = self.gate.evaluate(job)
+        self.assertEqual(verdict.codes, ["no_core"])
+        self.assertNotIn("hard_requirements", verdict.codes)
+        self.assertTrue(is_truncated(job.description))
+        self.assertTrue(suspected_truncation(job, verdict))
+
+    def test_truncated_hard_requirement_with_core_is_not_rejected(self) -> None:
+        job = make_job(
+            description="Python role. Must have: Kubernetes … more",
+        )
+        verdict = self.gate.evaluate(job)
+        self.assertEqual(verdict.verdict, "pass")
+        self.assertNotIn("hard_requirements", verdict.codes)
+
+    def test_nontruncated_hard_requirement_with_core_is_rejected(self) -> None:
+        job = make_job(description="Python role.\nMust have: Kubernetes")
+        verdict = self.gate.evaluate(job)
+        self.assertEqual(verdict.verdict, "reject")
+        self.assertIn("hard_requirements", verdict.codes)
+
+    def test_hard_requirement_reason_in_portuguese(self) -> None:
+        gate = Gatekeeper(make_profile(), GatesSettings(), language="pt-BR")
+        verdict = gate.evaluate(make_job(description="Must have: Kubernetes"))
+        self.assertTrue(
+            any("requisitos obrigatórios" in reason for reason in verdict.reasons)
+        )
 
 
 if __name__ == "__main__":

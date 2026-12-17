@@ -38,7 +38,7 @@ WorkBot turns your requirements list into a deterministic gate plus an explainab
 1. **Ingestion**: a 2-minute IMAP poll reads only e-mails from the configured sender. The raw e-mail is stored compressed together with a parser version, so a layout change can be reprocessed later.
 2. **Parser**: it does not depend on CSS classes. It finds `upwork.com/jobs/~…` links in the HTML, slices the surrounding text and extracts title, budget, client, proposals and date. A missing field becomes `null`; the gate never rejects for absence.
 3. **Rules**: hourly floor (compared with the **top** of the range), fixed floor, dealbreakers, core skills, verified payment, proposal cap. Cheap, deterministic, auditable. A rejection caused only by a missing core skill in a truncated description (`… more`) goes to a manual review message instead of being discarded.
-4. **LLM**: only what survives the rules is scored, in batches of 8. Chain: pinned free model, then the `openrouter/free` router, then the paid provider. The paid one only runs when the free ones fail objectively (429, timeout, invalid JSON). Score 0-100 with reasons, risks and an angle. Sections like **Must have**, **Minimum Requirements** and **Pre-requisites** are an OR gate: at least one item must match the profile; the LLM flags `hard_requirements_met` false and the job is skipped even though it passed the rules.
+4. **LLM**: only what survives the rules is scored, in batches of 8. Chain: pinned free model, then the `openrouter/free` router, then the paid provider. The paid one only runs when the free ones fail objectively (429, timeout, invalid JSON). Score 0-100 with reasons, risks and an angle. Sections like **Must have**, **Minimum Requirements** and **Pre-requisites** are an OR gate: the deterministic gate parses them and rejects with reason `hard_requirements` before the LLM when no concrete item matches core/strong; truncated descriptions bypass that check to preserve the review queue, and the LLM's `hard_requirements_met` flag remains a fallback.
 5. **Dispatch**: every job that passes the rules, hard requirements and `notify.min_score` (default 55) becomes an individual alert with its score; jobs below the floor or with verdict `skip` are skipped. More than 3 alerts in 10 minutes or 6 in an hour are held and sent as a digest. Jobs older than `gates.max_job_age_hours` are skipped. The score no longer decides alert versus digest, but it is a quality floor; unscored jobs still alert.
 6. **Feedback**: thumbs are stored as the latest vote per job and shown by `workbot status` and `workbot feedback`; nothing changes on its own.
 
@@ -144,7 +144,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 176 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 189 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

@@ -16,6 +16,95 @@ from ..models import Job, RulesVerdict
 from ..profile import Profile
 
 _SEPARATORS = re.compile(r"[^0-9a-z+#]+")
+TRUNCATION_RE = re.compile(r"(?:…|\.\.\.)\s*more\b", re.IGNORECASE)
+
+_HARD_SECTION_LABELS = frozenset(
+    {
+        "must have",
+        "minimum requirements",
+        "minimum qualifications",
+        "pre requisites",
+        "prerequisites",
+        "required skills",
+        "requirements",
+        "qualifications",
+    }
+)
+_NON_HARD_SECTION_LABELS = frozenset(
+    {
+        "nice to have",
+        "preferred",
+        "preferred skills",
+        "responsibilities",
+        "benefits",
+        "about",
+        "about the job",
+        "about you",
+        "skills",
+        "experience",
+        "deliverables",
+        "scope",
+        "timeline",
+        "project details",
+    }
+)
+_GENERIC_REQUIREMENT_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "or",
+        "the",
+        "to",
+        "for",
+        "on",
+        "in",
+        "of",
+        "with",
+        "plus",
+        "api",
+        "apis",
+        "backend",
+        "back",
+        "front",
+        "frontend",
+        "end",
+        "web",
+        "development",
+        "software",
+        "developer",
+        "developers",
+        "engineer",
+        "engineers",
+        "engineering",
+        "full",
+        "stack",
+        "fullstack",
+        "application",
+        "applications",
+        "programming",
+        "coding",
+        "experience",
+        "years",
+        "year",
+        "knowledge",
+        "familiarity",
+        "strong",
+        "good",
+        "skills",
+        "skill",
+        "required",
+        "requirements",
+        "preferred",
+        "nice",
+        "have",
+        "senior",
+        "junior",
+        "mid",
+        "level",
+    }
+)
+_GENERIC_REQUIREMENT_TOKEN = re.compile(r"^\d+\+?$")
 
 
 def _fold_accents(text: str) -> str:
@@ -32,6 +121,87 @@ def contains(haystack: str, needle: str) -> bool:
         return False
     pattern = r"(?<![0-9a-z+#])" + re.escape(needle_norm) + r"(?![0-9a-z+#])"
     return re.search(pattern, haystack) is not None
+
+
+def is_truncated(description: str | None) -> bool:
+    return bool(TRUNCATION_RE.search(description or ""))
+
+
+def _heading_parts(line: str) -> tuple[str, str] | None:
+    text = line.strip()
+    if not text:
+        return None
+    text = re.sub(r"^[#>*_`~\-+]+\s*", "", text)
+    if ":" in text:
+        label, _, inline = text.partition(":")
+    else:
+        label, inline = text, ""
+    label_norm = normalize(label)
+    if not label_norm:
+        return None
+    return label_norm, inline.strip()
+
+
+def _clean_item(text: str) -> str:
+    item = text.strip()
+    item = re.sub(r"^\s*(?:[-*•+]\s+|\d+[.)]\s+)", "", item).strip()
+    return item.strip("*_` ").strip()
+
+
+def _split_items(text: str) -> list[str]:
+    cleaned = _clean_item(text)
+    if not cleaned:
+        return []
+    return [part.strip() for part in re.split(r"[,;]", cleaned) if part.strip()]
+
+
+def _is_generic_item(item: str) -> bool:
+    tokens = normalize(item).split()
+    if not tokens:
+        return True
+    return all(
+        token in _GENERIC_REQUIREMENT_WORDS
+        or _GENERIC_REQUIREMENT_TOKEN.match(token)
+        for token in tokens
+    )
+
+
+def hard_requirement_items(description: str) -> list[str]:
+    """Extract concrete items from explicit optional-requirement sections."""
+    items: list[str] = []
+    seen: set[str] = set()
+    in_section = False
+
+    def add(candidates: list[str]) -> None:
+        for candidate in candidates:
+            item = _clean_item(candidate)
+            normalized = normalize(item)
+            if not normalized or _is_generic_item(item) or normalized in seen:
+                continue
+            seen.add(normalized)
+            items.append(item)
+
+    for line in (description or "").splitlines():
+        if not line.strip():
+            in_section = False
+            continue
+
+        heading = _heading_parts(line)
+        if heading is not None:
+            label, inline = heading
+            if label in _HARD_SECTION_LABELS:
+                in_section = True
+                if inline:
+                    add(_split_items(inline))
+                continue
+            if label in _NON_HARD_SECTION_LABELS or line.rstrip().endswith(":"):
+                in_section = False
+                continue
+
+        if in_section:
+            add(_split_items(line))
+
+    return items
 
 
 def proposals_lower_bound(raw: str | None) -> int | None:
@@ -75,6 +245,26 @@ class Gatekeeper:
             signals.append(self._t("rules.avoided_signal", list=", ".join(avoid_hits)))
         if core_hits:
             signals.append(self._t("rules.core_signal", list=", ".join(core_hits)))
+
+        if not is_truncated(job.description):
+            hard_items = hard_requirement_items(job.description)
+            if hard_items:
+                hard_skills = tuple(self.profile.core_skills) + tuple(
+                    self.profile.strong_skills
+                )
+                matched = any(
+                    contains(normalize(item), skill)
+                    for item in hard_items
+                    for skill in hard_skills
+                )
+                if not matched:
+                    reasons.append(
+                        self._t(
+                            "rules.hard_requirements",
+                            list="; ".join(hard_items),
+                        )
+                    )
+                    codes.append("hard_requirements")
 
         reasons.extend(self._budget_reasons(job, signals, codes))
 
@@ -154,11 +344,8 @@ def stale(job: Job, max_age_hours: int, now: datetime | None = None) -> bool:
     return age is not None and age > max_age_hours
 
 
-TRUNCATION_RE = re.compile(r"(?:…|\.\.\.)\s*more\b", re.IGNORECASE)
-
-
 def suspected_truncation(job: Job, verdict: RulesVerdict) -> bool:
     """True only when missing core skill is the sole reason and text is cut off."""
     if verdict.verdict != "reject" or verdict.codes != ["no_core"]:
         return False
-    return bool(TRUNCATION_RE.search(job.description or ""))
+    return is_truncated(job.description)

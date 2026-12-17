@@ -67,11 +67,15 @@ Every rejection stores human-readable reasons. The rules never call the network.
 - The prompt carries headline, freelancer summary (level and proof), floors,
   core/strong/avoid skills and dealbreakers.
 - **Hard-requirement sections** (`Must have`, `Minimum Requirements`,
-  `Pre-requisites`, `Prerequisites`, `Required skills`) are an OR gate: at
-  least one concrete item must match the profile. If none matches, the prompt
-  requires score 30 or less, verdict `skip` and
-  `hard_requirements_met=false`; the dispatcher then skips the job even though
-  it passed the rules.
+  `Pre-requisites`, `Prerequisites`, `Required skills`, `Requirements`,
+  `Qualifications`) are parsed by the deterministic gate. If a section has
+  concrete items and none matches a `core`/`strong` skill, the job is rejected
+  with reason `hard_requirements` before the LLM. Generic words such as `API`
+  and `web development` are ignored, `avoid` does not count as a match, and
+  descriptions with the truncation marker (`… more`) bypass this deterministic
+  check so they can still reach the truncation `review` path. The prompt's
+  `hard_requirements_met=false` flag remains a fallback for sections the parser
+  cannot classify.
 
 ## Dispatch
 
@@ -194,7 +198,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 176 offline tests, no network in the suite.
+- 189 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

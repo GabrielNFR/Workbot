@@ -127,6 +127,7 @@ MESSAGES = {
     # rules
     "rules.dealbreaker": "dealbreaker: {list}",
     "rules.no_core": "no core skill found",
+    "rules.hard_requirements": "hard requirements not met: {list}",
     "rules.only_avoided": "only avoided stack: {list}",
     "rules.avoided_signal": "mentions avoided stack: {list}",
     "rules.core_signal": "skills: {list}",

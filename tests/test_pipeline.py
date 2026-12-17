@@ -154,6 +154,37 @@ class PipelineTests(unittest.TestCase):
         self.assertIn(job.canonical_url, self.notifier.texts[0])
         self.assertEqual(self.notifier.alerts, [])
 
+    def test_truncated_hard_requirement_goes_to_review_not_reject(self) -> None:
+        job = make_job(
+            title="Senior Developer",
+            description="We need help. Must have: Kubernetes … more",
+        )
+        report = self._pipeline().process([job])
+
+        self.assertEqual(report.review, 1)
+        self.assertEqual(report.rejected, 0)
+        self.assertEqual(
+            self.store.list_jobs(status="review")[0]["url"], job.canonical_url
+        )
+        self.assertEqual(self.notifier.alerts, [])
+        self.assertEqual(len(self.notifier.texts), 1)
+
+    def test_nontruncated_hard_requirement_rejects_before_llm(self) -> None:
+        job = make_job(
+            title="Senior Python API Developer",
+            description="We use Python.\nMust have: Kubernetes, Go",
+        )
+
+        def request(url, **kwargs):
+            raise AssertionError("LLM should not be called for a hard-requirement reject")
+
+        report = self._pipeline(request=request).process([job])
+
+        self.assertEqual(report.rejected, 1)
+        self.assertEqual(report.alerts, 0)
+        self.assertIsNone(report.llm_error)
+        self.assertEqual(self.notifier.alerts, [])
+
     def test_nontruncated_no_core_job_stays_rejected(self) -> None:
         job = make_job(
             title="Web Developer",

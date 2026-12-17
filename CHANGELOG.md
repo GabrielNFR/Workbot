@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a deterministic hard-requirement gate: explicit `Must have`/`Minimum Requirements`/`Pre-requisites` sections reject before the LLM unless a concrete item matches core/strong; generic terms and truncated descriptions are excluded, preserving the truncation review path.
 - Add `workbot show URL` (read-only rules/reasons, score, notifications, feedback) and `workbot rejected --days N` (gate rejections with reasons; default 7, 0 all) for inspecting stored decisions without opening SQLite.
 - Add `workbot init`: an interactive setup wizard that generates and validates `config.toml` and `profile.toml` from package templates, refuses to overwrite without `--force`, and prints the secrets checklist without writing secrets.
 - Restore a configurable score floor: `notify.min_score` defaults to 55; jobs below it or with verdict `skip` are skipped again. Unscored jobs still alert.

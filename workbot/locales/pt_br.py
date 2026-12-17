@@ -127,6 +127,7 @@ MESSAGES = {
     # regras
     "rules.dealbreaker": "dealbreaker: {list}",
     "rules.no_core": "nenhuma skill core citada",
+    "rules.hard_requirements": "requisitos obrigatórios não atendidos: {list}",
     "rules.only_avoided": "somente stack evitada: {list}",
     "rules.avoided_signal": "menciona stack evitada: {list}",
     "rules.core_signal": "skills: {list}",
