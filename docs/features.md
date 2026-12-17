@@ -174,6 +174,16 @@ Job states: `new`, `seen`, `rejected`, `review`, `pending`, `failed`, `notified`
   skipped jobs are not rated, so precision refers to rated alerts, not to the
   whole feed.
 
+## Inspection
+
+- `workbot show URL` prints the stored rules verdict and reasons, score details,
+  notifications and latest feedback for one job; it canonicalizes the URL and
+  exits `2` for an unknown job without modifying any table.
+- `workbot rejected --days N` lists gate rejections (`rules.verdict = reject`)
+  with their reasons and decision timestamp, showing the current status so
+  jobs in `review` remain visible. `--days` defaults to 7, `0` means all time,
+  and a negative value exits `2`.
+
 ## Platforms
 
 Windows and Linux share the same pipeline, database, rules, scoring, delivery
@@ -184,7 +194,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 170 offline tests, no network in the suite.
+- 176 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

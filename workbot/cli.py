@@ -8,6 +8,7 @@ import os
 import signal
 import sys
 import time
+from datetime import timedelta
 from pathlib import Path
 
 from . import __version__
@@ -25,6 +26,7 @@ from .i18n import set_language, t
 from .init_wizard import run_init
 from .logging_setup import setup_logging
 from .lockfile import AlreadyRunning, InstanceLock, read_pid
+from .models import canonicalize, to_iso, utcnow
 from .notify import build_notifier
 from .notify.console import ConsoleNotifier
 from .parse.upwork_email import parse_email
@@ -116,6 +118,19 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("status", parents=[common], help="bot state")
     subparsers.add_parser("stats", parents=[common], help="database counters")
+    show_parser = subparsers.add_parser(
+        "show", parents=[common], help="show rules, score, notifications and feedback"
+    )
+    show_parser.add_argument("url", help="job URL")
+    rejected_parser = subparsers.add_parser(
+        "rejected", parents=[common], help="list gate rejections with reasons"
+    )
+    rejected_parser.add_argument(
+        "--days",
+        type=int,
+        default=7,
+        help="only rejections from the last N days; 0 for all",
+    )
     feedback_parser = subparsers.add_parser(
         "feedback", parents=[common], help="feedback counts and recent 👎 jobs"
     )
@@ -582,6 +597,120 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_show(args: argparse.Namespace) -> int:
+    settings = _load_app(args)
+    store = Store(settings.db_path)
+    try:
+        url = canonicalize(args.url)
+        row = store.get_job_row(url)
+        if row is None:
+            print(t("cli.show_not_found", url=args.url), file=sys.stderr)
+            return 2
+
+        print(f"{t('cli.show_title'):<12}: {row['title']}")
+        print(f"{t('cli.show_url'):<12}: {row['url']}")
+        print(f"{t('cli.show_status'):<12}: {row['status']}")
+
+        rules = store.get_rules(url)
+        if rules is not None:
+            print(
+                f"{t('cli.show_rules'):<12}: "
+                f"{rules['verdict']} ({rules['created_at']})"
+            )
+            try:
+                reasons = json.loads(rules["reasons_json"] or "[]")
+            except (TypeError, ValueError):
+                reasons = []
+            if reasons:
+                print(f"{t('cli.show_reasons'):<12}:")
+                for reason in reasons:
+                    print(f"  - {reason}")
+            else:
+                print(f"{t('cli.show_reasons'):<12}: {t('cli.show_none')}")
+        else:
+            print(f"{t('cli.show_rules'):<12}: {t('cli.show_none')}")
+
+        score = store.get_score(url)
+        if score is not None:
+            value = "n/a" if score.score is None else str(score.score)
+            print(
+                f"{t('cli.show_score'):<12}: "
+                f"{value} ({score.verdict}, {score.model or '-'})"
+            )
+            for key, values in (
+                ("cli.show_fits", score.fits),
+                ("cli.show_gaps", score.gaps),
+                ("cli.show_risks", score.risks),
+            ):
+                if values:
+                    print(f"{t(key):<12}: {', '.join(values)}")
+            if score.angle:
+                print(f"{t('cli.show_angle'):<12}: {score.angle}")
+        else:
+            print(f"{t('cli.show_score'):<12}: {t('cli.show_none')}")
+
+        notifications = store.notifications_for(url)
+        if notifications:
+            print(f"{t('cli.show_notifications')}:")
+            for row in notifications:
+                print(
+                    f"  - {row['kind']} {row['channel']} "
+                    f"{row['status']} {row['created_at']}"
+                )
+        else:
+            print(f"{t('cli.show_notifications'):<12}: {t('cli.show_none')}")
+
+        feedback = store.latest_feedback(url)
+        if feedback is not None:
+            print(
+                f"{t('cli.show_feedback'):<12}: "
+                f"{feedback['signal']} ({feedback['created_at']})"
+            )
+        else:
+            print(f"{t('cli.show_feedback'):<12}: {t('cli.show_none')}")
+    finally:
+        store.close()
+    return 0
+
+
+def cmd_rejected(args: argparse.Namespace) -> int:
+    if args.days < 0:
+        print(t("cli.rejected_days_invalid"), file=sys.stderr)
+        return 2
+
+    settings = _load_app(args)
+    store = Store(settings.db_path)
+    try:
+        since = (
+            None
+            if args.days == 0
+            else to_iso(utcnow() - timedelta(days=args.days))
+        )
+        rows = store.rejected_with_reasons(since)
+        window = (
+            t("cli.rejected_window_all")
+            if args.days == 0
+            else t("cli.rejected_window_days", days=args.days)
+        )
+        print(t("cli.rejected_header", window=window, count=len(rows)))
+        if not rows:
+            print(t("cli.rejected_none"))
+            return 0
+        for row in rows:
+            score = "—" if row["score"] is None else str(row["score"])
+            print(f"  [{row['status']} {score}] {row['title'][:70]} -> {row['url']}")
+            try:
+                reasons = json.loads(row["reasons_json"] or "[]")
+            except (TypeError, ValueError):
+                reasons = []
+            reason_text = "; ".join(reasons) if reasons else t("cli.show_none")
+            print(f"    {t('cli.rejected_reasons')}: {reason_text}")
+            print(f"    {t('cli.rejected_at')}: {row['rejected_at']}")
+    finally:
+        store.close()
+    return 0
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     settings = _load_app(args)
     store = Store(settings.db_path)
@@ -768,6 +897,10 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_add(args)
         if args.command == "status":
             return cmd_status(args)
+        if args.command == "show":
+            return cmd_show(args)
+        if args.command == "rejected":
+            return cmd_rejected(args)
         if args.command == "stop":
             return cmd_stop(args)
         if args.command == "feedback":

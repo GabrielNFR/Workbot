@@ -212,10 +212,13 @@ class Store:
         except sqlite3.IntegrityError:
             return False
 
-    def get_job(self, url: str) -> Job | None:
-        row = self._conn.execute(
+    def get_job_row(self, url: str) -> sqlite3.Row | None:
+        return self._conn.execute(
             "SELECT rowid, * FROM jobs WHERE url = ?", (url,)
         ).fetchone()
+
+    def get_job(self, url: str) -> Job | None:
+        row = self.get_job_row(url)
         return Job.from_row(row) if row else None
 
     def get_job_by_rowid(self, rowid: int) -> Job | None:
@@ -325,6 +328,42 @@ class Store:
         return list(cursor)
 
     # -- rules / scores ----------------------------------------------------
+
+    def get_rules(self, url: str) -> sqlite3.Row | None:
+        return self._conn.execute(
+            "SELECT * FROM rules WHERE url = ?", (url,)
+        ).fetchone()
+
+    def notifications_for(self, url: str) -> list[sqlite3.Row]:
+        return list(
+            self._conn.execute(
+                "SELECT * FROM notifications WHERE url = ? "
+                "ORDER BY created_at DESC, id DESC",
+                (url,),
+            )
+        )
+
+    def latest_feedback(self, url: str) -> sqlite3.Row | None:
+        return self._conn.execute(
+            "SELECT * FROM feedback WHERE url = ? ORDER BY id DESC LIMIT 1",
+            (url,),
+        ).fetchone()
+
+    def rejected_with_reasons(self, since: str | None = None) -> list[sqlite3.Row]:
+        query = (
+            "SELECT j.url AS url, j.title AS title, j.status AS status, "
+            "s.score AS score, r.verdict AS verdict, "
+            "r.reasons_json AS reasons_json, r.created_at AS rejected_at "
+            "FROM rules r JOIN jobs j ON j.url = r.url "
+            "LEFT JOIN scores s ON s.url = r.url "
+            "WHERE r.verdict = 'reject'"
+        )
+        params: tuple[str, ...] = ()
+        if since:
+            query += " AND r.created_at >= ?"
+            params = (since,)
+        query += " ORDER BY r.created_at DESC, j.url ASC"
+        return list(self._conn.execute(query, params))
 
     def save_rules(self, url: str, verdict: RulesVerdict) -> None:
         with self._conn:

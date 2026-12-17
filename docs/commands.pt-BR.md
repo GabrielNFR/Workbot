@@ -49,6 +49,8 @@ perfil, fonte ou uso.
 | `stop` | Encerra o daemon que está com o lock |
 | `add` | Pontua uma vaga colada manualmente |
 | `status` | Estado, PID, contadores e últimas vagas |
+| `show` | Regras, score, notificações e feedback de uma vaga |
+| `rejected` | Rejeições do gate com motivos em uma janela |
 | `stats` | Contadores do banco em JSON |
 | `feedback` | Contagens, precisão, faixas de score e vagas 👎 recentes |
 | `reparse` | Reprocessa os e-mails crus guardados |
@@ -323,6 +325,44 @@ python3 -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Descrição 
 Mostra caminho do banco, PID do daemon, estado de bootstrap, último poll, último
 UID, UIDVALIDITY da caixa, falhas de LLM, contadores, contagem de feedback e
 as últimas vagas com status, score e timestamp do último parse/status.
+
+### `show URL`
+
+Visão somente leitura de uma vaga. Canonicaliza a `URL` (remove parâmetros de
+tracking) e imprime título, status, veredito e motivos das regras, detalhes do
+score guardado, notificações da mais recente para a mais antiga e o último
+feedback. URL desconhecida imprime erro em stderr e sai com `2`. Nenhuma tabela
+é alterada.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd show "https://www.upwork.com/jobs/~..."
+```
+
+Linux:
+```bash
+python3 -m workbot show "https://www.upwork.com/jobs/~..."
+```
+
+### `rejected [--days N]`
+
+Lista rejeições do gate (`rules.verdict = reject`) com os motivos guardados e o
+timestamp da decisão. Cada linha mostra o status atual da vaga, então vagas
+movidas para `review` aparecem como `[review]`. `--days` tem padrão `7`; `0`
+significa todo o período; valor negativo sai com `2`. Usa `rules.created_at`
+para a janela e nunca altera nenhuma tabela.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd rejected
+.\scripts\workbot.cmd rejected --days 0
+```
+
+Linux:
+```bash
+python3 -m workbot rejected
+python3 -m workbot rejected --days 0
+```
 
 ### `stats`
 

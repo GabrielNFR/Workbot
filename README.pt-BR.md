@@ -99,6 +99,8 @@ language = "pt-BR"   # ou "en"
 | Marca o e-mail existente como visto | `.\scripts\workbot.cmd backfill` | `python3 -m workbot backfill` |
 | Pontua uma vaga colada | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
 | Estado, PID e últimas vagas com score e timestamp | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
+| Mostra regras, score, notificações e feedback de uma vaga | `.\scripts\workbot.cmd show <url>` | `python3 -m workbot show <url>` |
+| Lista rejeições do gate com motivos | `.\scripts\workbot.cmd rejected --days 7` | `python3 -m workbot rejected --days 7` |
 | Contadores em JSON | `.\scripts\workbot.cmd stats` | `python3 -m workbot stats` |
 | Relatório de feedback | `.\scripts\workbot.cmd feedback` | `python3 -m workbot feedback` |
 | Lista modelos de preço zero | `.\scripts\workbot.cmd llm-models` | `python3 -m workbot llm-models` |
@@ -142,7 +144,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 170 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 176 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

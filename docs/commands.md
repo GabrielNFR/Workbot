@@ -47,6 +47,8 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 | `stop` | Stop the daemon holding the lock |
 | `add` | Score a job you paste manually |
 | `status` | State, PID, counters and latest jobs |
+| `show` | Rules, score, notifications and feedback for one job |
+| `rejected` | Gate rejections with reasons in a time window |
 | `stats` | Database counters as JSON |
 | `feedback` | Feedback counts, precision, score bands and recent 👎 jobs |
 | `reparse` | Reprocess stored raw e-mails |
@@ -317,6 +319,43 @@ python3 -m workbot add "https://www.upwork.com/jobs/~01abc" --text "Job descript
 Shows database path, daemon PID, bootstrap state, last poll, last UID, mailbox UIDVALIDITY, LLM
 failures, counters, feedback counts and the latest jobs with status, score and
 the last parse/status update timestamp.
+
+### `show URL`
+
+Read-only view of one job. Canonicalizes `URL` (tracking parameters are removed)
+and prints title, status, rules verdict and reasons, stored score details,
+notifications newest first, and the latest feedback. An unknown URL prints an
+error on stderr and exits `2`. No table is changed.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd show "https://www.upwork.com/jobs/~..."
+```
+
+Linux:
+```bash
+python3 -m workbot show "https://www.upwork.com/jobs/~..."
+```
+
+### `rejected [--days N]`
+
+Lists gate rejections (`rules.verdict = reject`) with their stored reasons and
+decision timestamp. Each line shows the job's current status, so jobs moved to
+`review` appear as `[review]`. `--days` defaults to `7`; `0` means all time; a
+negative value exits `2`. It reads `rules.created_at` for the window and never
+modifies a table.
+
+Windows:
+```powershell
+.\scripts\workbot.cmd rejected
+.\scripts\workbot.cmd rejected --days 0
+```
+
+Linux:
+```bash
+python3 -m workbot rejected
+python3 -m workbot rejected --days 0
+```
 
 ### `stats`
 
