@@ -341,11 +341,12 @@ python3 -m workbot show "https://www.upwork.com/jobs/~..."
 
 Lists jobs whose current status is `rejected` or `skip`, with their stored rule
 reasons (if any) and decision timestamp. The displayed status is the job's
-current status: `skip` jobs show `[skip]`. Jobs in `review` are excluded because
-they are sent to Telegram for review and are not treated as rejected. `--days`
-defaults to `7`; `0` means all time; a negative value exits `2`. The window uses
-`rules.created_at`, falling back to `jobs.updated_at` when a rule row is absent.
-It never modifies a table.
+current status: `skip` jobs show `[skip]` and a derived skip reason (for example
+`score too low (35 < 55)` or `LLM verdict skip`). Jobs in `review` are excluded
+because they are sent to Telegram for review and are not treated as rejected.
+`--days` defaults to `7`; `0` means all time; a negative value exits `2`. The
+window uses `rules.created_at`, falling back to `jobs.updated_at` when a rule
+row is absent. It never modifies a table.
 
 Windows:
 ```powershell

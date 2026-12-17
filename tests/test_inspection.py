@@ -67,13 +67,14 @@ class InspectionTests(unittest.TestCase):
             self.store._conn.commit()
         return job
 
-    def _skipped(self, suffix: str, *, days_ago: int = 0):
+    def _skipped(self, suffix: str, *, days_ago: int = 0, score: int = 35):
         job = make_job(
             url=f"https://www.upwork.com/jobs/~{suffix}",
             title=f"Job {suffix}",
         )
         self.store.save_job(job)
         self.store.save_rules(job.canonical_url, RulesVerdict("pass", []))
+        self.store.save_score(job.canonical_url, Score(score, "skip"))
         self.store.set_status(job.canonical_url, "skip")
         if days_ago:
             self.store._conn.execute(
@@ -164,6 +165,7 @@ class InspectionTests(unittest.TestCase):
         self.assertIn(recent.title, out)
         self.assertIn(recent_skip.title, out)
         self.assertIn("[skip", out)
+        self.assertIn("score too low", out)
         self.assertNotIn(review.title, out)
         self.assertNotIn(old.title, out)
         self.assertNotIn(old_skip.title, out)
@@ -180,6 +182,26 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertIn("--days", err)
+
+    def test_show_skip_job_includes_reason(self) -> None:
+        job = self._skipped("skipshow0000000001", score=35)
+
+        code, out, err = self._run("show", job.canonical_url)
+
+        self.assertEqual(code, 0, err)
+        self.assertIn("Skip reason", out)
+        self.assertIn("score too low", out)
+
+    def test_status_latest_jobs_keep_review_status(self) -> None:
+        job = self._rejected(
+            "statusreview000001", status="review", reason="truncated"
+        )
+
+        code, out, err = self._run("status")
+
+        self.assertEqual(code, 0, err)
+        self.assertIn("[review", out)
+        self.assertIn(job.title, out)
 
     def test_show_and_rejected_are_read_only(self) -> None:
         job = self._rejected("readonly00000000001")

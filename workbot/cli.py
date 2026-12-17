@@ -597,6 +597,16 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def _skip_reason(
+    score: int | None, verdict: str | None, minimum: int
+) -> str:
+    if score is not None and score < minimum:
+        return t("cli.skip_reason_low_score", score=score, floor=minimum)
+    if verdict == "skip":
+        return t("cli.skip_reason_verdict_skip")
+    return t("cli.skip_reason_other")
+
+
 def cmd_show(args: argparse.Namespace) -> int:
     settings = _load_app(args)
     store = Store(settings.db_path)
@@ -649,6 +659,12 @@ def cmd_show(args: argparse.Namespace) -> int:
         else:
             print(f"{t('cli.show_score'):<12}: {t('cli.show_none')}")
 
+        if row["status"] == "skip":
+            print(
+                f"{t('cli.show_skip'):<12}: "
+                f"{_skip_reason(score.score if score else None, score.verdict if score else None, settings.notify.min_score)}"
+            )
+
         notifications = store.notifications_for(url)
         if notifications:
             print(f"{t('cli.show_notifications')}:")
@@ -699,11 +715,18 @@ def cmd_rejected(args: argparse.Namespace) -> int:
         for row in rows:
             score = "—" if row["score"] is None else str(row["score"])
             print(f"  [{row['status']} {score}] {row['title'][:70]} -> {row['url']}")
-            try:
-                reasons = json.loads(row["reasons_json"] or "[]")
-            except (TypeError, ValueError):
-                reasons = []
-            reason_text = "; ".join(reasons) if reasons else t("cli.show_none")
+            if row["status"] == "skip":
+                reason_text = _skip_reason(
+                    row["score"],
+                    row["score_verdict"],
+                    settings.notify.min_score,
+                )
+            else:
+                try:
+                    reasons = json.loads(row["reasons_json"] or "[]")
+                except (TypeError, ValueError):
+                    reasons = []
+                reason_text = "; ".join(reasons) if reasons else t("cli.show_none")
             print(f"    {t('cli.rejected_reasons')}: {reason_text}")
             print(f"    {t('cli.rejected_at')}: {row['rejected_at']}")
     finally:

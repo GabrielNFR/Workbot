@@ -158,6 +158,7 @@ MESSAGES = {
     "cli.show_angle": "Ângulo",
     "cli.show_notifications": "Notificações",
     "cli.show_feedback": "Feedback",
+    "cli.show_skip": "Motivo do skip",
     "cli.show_none": "nenhum",
     "cli.show_not_found": "Nenhuma vaga encontrada para a URL: {url}",
     "cli.rejected_header": "Rejeitadas e puladas ({window}): {count}",
@@ -167,6 +168,9 @@ MESSAGES = {
     "cli.rejected_reasons": "Motivos",
     "cli.rejected_at": "Decidida em",
     "cli.rejected_days_invalid": "--days deve ser >= 0",
+    "cli.skip_reason_low_score": "score muito baixo ({score} < {floor})",
+    "cli.skip_reason_verdict_skip": "verdict skip do LLM",
+    "cli.skip_reason_other": "pulada pelo dispatch",
     # wizard init
     "init.language_prompt": "Idioma (en/pt-BR) [padrão: {default}]: ",
     "init.language_invalid": "Digite en ou pt-BR.",

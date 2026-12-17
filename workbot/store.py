@@ -352,7 +352,8 @@ class Store:
     def rejected_with_reasons(self, since: str | None = None) -> list[sqlite3.Row]:
         query = (
             "SELECT j.url AS url, j.title AS title, j.status AS status, "
-            "s.score AS score, r.verdict AS verdict, "
+            "s.score AS score, s.verdict AS score_verdict, "
+            "r.verdict AS verdict, "
             "r.reasons_json AS reasons_json, "
             "COALESCE(r.created_at, j.updated_at) AS rejected_at "
             "FROM jobs j LEFT JOIN rules r ON r.url = j.url "

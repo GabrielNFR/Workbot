@@ -348,11 +348,12 @@ python3 -m workbot show "https://www.upwork.com/jobs/~..."
 
 Lista vagas cujo status atual é `rejected` ou `skip`, com os motivos de regra
 guardados (se houver) e o timestamp da decisão. O status exibido é o atual:
-vagas puladas aparecem como `[skip]`. Vagas em `review` ficam de fora porque são
-enviadas ao Telegram para revisão e não são tratadas como rejeitadas. `--days`
-tem padrão `7`; `0` significa todo o período; valor negativo sai com `2`. A
-janela usa `rules.created_at`, com fallback para `jobs.updated_at` quando não há
-linha de regra. Nunca altera nenhuma tabela.
+vagas puladas aparecem como `[skip]` e com motivo derivado (por exemplo
+`score muito baixo (35 < 55)` ou `verdict skip do LLM`). Vagas em `review` ficam
+de fora porque são enviadas ao Telegram para revisão e não são tratadas como
+rejeitadas. `--days` tem padrão `7`; `0` significa todo o período; valor negativo
+sai com `2`. A janela usa `rules.created_at`, com fallback para `jobs.updated_at`
+quando não há linha de regra. Nunca altera nenhuma tabela.
 
 Windows:
 ```powershell

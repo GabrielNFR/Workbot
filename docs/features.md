@@ -184,9 +184,10 @@ Job states: `new`, `seen`, `rejected`, `review`, `pending`, `failed`, `notified`
   notifications and latest feedback for one job; it canonicalizes the URL and
   exits `2` for an unknown job without modifying any table.
 - `workbot rejected --days N` lists jobs whose current status is `rejected` or
-  `skip`, with their stored rule reasons and decision timestamp. `review` jobs
-  are excluded because they are delivered to Telegram for review. `--days`
-  defaults to 7, `0` means all time, and a negative value exits `2`.
+  `skip`, with their stored rule reasons and decision timestamp; skip rows show
+  a derived reason such as low score or LLM `verdict=skip`. `review` jobs are
+  excluded because they are delivered to Telegram for review. `--days` defaults
+  to 7, `0` means all time, and a negative value exits `2`.
 
 ## Platforms
 
@@ -198,7 +199,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 189 offline tests, no network in the suite.
+- 191 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the

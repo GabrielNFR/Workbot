@@ -158,6 +158,7 @@ MESSAGES = {
     "cli.show_angle": "Angle",
     "cli.show_notifications": "Notifications",
     "cli.show_feedback": "Feedback",
+    "cli.show_skip": "Skip reason",
     "cli.show_none": "none",
     "cli.show_not_found": "No job found for URL: {url}",
     "cli.rejected_header": "Rejected and skipped ({window}): {count}",
@@ -167,6 +168,9 @@ MESSAGES = {
     "cli.rejected_reasons": "Reasons",
     "cli.rejected_at": "Decided at",
     "cli.rejected_days_invalid": "--days must be >= 0",
+    "cli.skip_reason_low_score": "score too low ({score} < {floor})",
+    "cli.skip_reason_verdict_skip": "LLM verdict skip",
+    "cli.skip_reason_other": "skipped by dispatch",
     # init wizard
     "init.language_prompt": "Language (en/pt-BR) [default: {default}]: ",
     "init.language_invalid": "Please enter en or pt-BR.",
