@@ -100,7 +100,7 @@ language = "en"   # or "pt-BR"
 | Score a pasted job | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
 | State, PID and latest jobs with score and timestamp | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
 | Show rules, score, notifications and feedback for one job | `.\scripts\workbot.cmd show <url>` | `python3 -m workbot show <url>` |
-| List gate rejections with reasons | `.\scripts\workbot.cmd rejected --days 7` | `python3 -m workbot rejected --days 7` |
+| List rejected and skipped jobs with reasons | `.\scripts\workbot.cmd rejected --days 7` | `python3 -m workbot rejected --days 7` |
 | Counters as JSON | `.\scripts\workbot.cmd stats` | `python3 -m workbot stats` |
 | Feedback report | `.\scripts\workbot.cmd feedback` | `python3 -m workbot feedback` |
 | List zero-priced models | `.\scripts\workbot.cmd llm-models` | `python3 -m workbot llm-models` |

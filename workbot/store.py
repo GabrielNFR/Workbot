@@ -353,16 +353,17 @@ class Store:
         query = (
             "SELECT j.url AS url, j.title AS title, j.status AS status, "
             "s.score AS score, r.verdict AS verdict, "
-            "r.reasons_json AS reasons_json, r.created_at AS rejected_at "
-            "FROM rules r JOIN jobs j ON j.url = r.url "
+            "r.reasons_json AS reasons_json, "
+            "COALESCE(r.created_at, j.updated_at) AS rejected_at "
+            "FROM jobs j LEFT JOIN rules r ON r.url = j.url "
             "LEFT JOIN scores s ON s.url = r.url "
-            "WHERE r.verdict = 'reject'"
+            "WHERE j.status IN ('rejected', 'skip')"
         )
         params: tuple[str, ...] = ()
         if since:
-            query += " AND r.created_at >= ?"
+            query += " AND COALESCE(r.created_at, j.updated_at) >= ?"
             params = (since,)
-        query += " ORDER BY r.created_at DESC, j.url ASC"
+        query += " ORDER BY COALESCE(r.created_at, j.updated_at) DESC, j.url ASC"
         return list(self._conn.execute(query, params))
 
     def save_rules(self, url: str, verdict: RulesVerdict) -> None:

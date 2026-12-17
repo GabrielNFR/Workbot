@@ -183,10 +183,10 @@ Job states: `new`, `seen`, `rejected`, `review`, `pending`, `failed`, `notified`
 - `workbot show URL` prints the stored rules verdict and reasons, score details,
   notifications and latest feedback for one job; it canonicalizes the URL and
   exits `2` for an unknown job without modifying any table.
-- `workbot rejected --days N` lists gate rejections (`rules.verdict = reject`)
-  with their reasons and decision timestamp, showing the current status so
-  jobs in `review` remain visible. `--days` defaults to 7, `0` means all time,
-  and a negative value exits `2`.
+- `workbot rejected --days N` lists jobs whose current status is `rejected` or
+  `skip`, with their stored rule reasons and decision timestamp. `review` jobs
+  are excluded because they are delivered to Telegram for review. `--days`
+  defaults to 7, `0` means all time, and a negative value exits `2`.
 
 ## Platforms
 

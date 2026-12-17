@@ -100,7 +100,7 @@ language = "pt-BR"   # ou "en"
 | Pontua uma vaga colada | `.\scripts\workbot.cmd add <url> --text "..."` | `python3 -m workbot add <url> --text "..."` |
 | Estado, PID e últimas vagas com score e timestamp | `.\scripts\workbot.cmd status` | `python3 -m workbot status` |
 | Mostra regras, score, notificações e feedback de uma vaga | `.\scripts\workbot.cmd show <url>` | `python3 -m workbot show <url>` |
-| Lista rejeições do gate com motivos | `.\scripts\workbot.cmd rejected --days 7` | `python3 -m workbot rejected --days 7` |
+| Lista vagas rejeitadas e puladas com motivos | `.\scripts\workbot.cmd rejected --days 7` | `python3 -m workbot rejected --days 7` |
 | Contadores em JSON | `.\scripts\workbot.cmd stats` | `python3 -m workbot stats` |
 | Relatório de feedback | `.\scripts\workbot.cmd feedback` | `python3 -m workbot feedback` |
 | Lista modelos de preço zero | `.\scripts\workbot.cmd llm-models` | `python3 -m workbot llm-models` |

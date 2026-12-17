@@ -67,6 +67,22 @@ class InspectionTests(unittest.TestCase):
             self.store._conn.commit()
         return job
 
+    def _skipped(self, suffix: str, *, days_ago: int = 0):
+        job = make_job(
+            url=f"https://www.upwork.com/jobs/~{suffix}",
+            title=f"Job {suffix}",
+        )
+        self.store.save_job(job)
+        self.store.save_rules(job.canonical_url, RulesVerdict("pass", []))
+        self.store.set_status(job.canonical_url, "skip")
+        if days_ago:
+            self.store._conn.execute(
+                "UPDATE rules SET created_at = ? WHERE url = ?",
+                (to_iso(utcnow() - timedelta(days=days_ago)), job.canonical_url),
+            )
+            self.store._conn.commit()
+        return job
+
     def test_show_rejected_job_includes_rules_and_reasons(self) -> None:
         job = self._rejected("rejected000000000001")
 
@@ -136,7 +152,9 @@ class InspectionTests(unittest.TestCase):
 
     def test_rejected_window_default_zero_and_negative(self) -> None:
         recent = self._rejected("recent000000000001", days_ago=1)
+        recent_skip = self._skipped("skiprecent00000001", days_ago=1)
         old = self._rejected("old0000000000000001", days_ago=30)
+        old_skip = self._skipped("skipold000000000001", days_ago=30)
         review = self._rejected(
             "review0000000000001", days_ago=2, status="review", reason="truncated"
         )
@@ -144,15 +162,19 @@ class InspectionTests(unittest.TestCase):
         code, out, err = self._run("rejected")
         self.assertEqual(code, 0, err)
         self.assertIn(recent.title, out)
-        self.assertIn(review.title, out)
+        self.assertIn(recent_skip.title, out)
+        self.assertIn("[skip", out)
+        self.assertNotIn(review.title, out)
         self.assertNotIn(old.title, out)
-        self.assertIn("[review", out)
+        self.assertNotIn(old_skip.title, out)
 
         code, out, err = self._run("rejected", "--days", "0")
         self.assertEqual(code, 0, err)
         self.assertIn(recent.title, out)
-        self.assertIn(review.title, out)
+        self.assertIn(recent_skip.title, out)
         self.assertIn(old.title, out)
+        self.assertIn(old_skip.title, out)
+        self.assertNotIn(review.title, out)
 
         code, out, err = self._run("rejected", "--days", "-1")
         self.assertEqual(code, 2)

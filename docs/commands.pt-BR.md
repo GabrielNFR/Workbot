@@ -50,7 +50,7 @@ perfil, fonte ou uso.
 | `add` | Pontua uma vaga colada manualmente |
 | `status` | Estado, PID, contadores e últimas vagas |
 | `show` | Regras, score, notificações e feedback de uma vaga |
-| `rejected` | Rejeições do gate com motivos em uma janela |
+| `rejected` | Vagas rejeitadas e puladas com motivos em uma janela |
 | `stats` | Contadores do banco em JSON |
 | `feedback` | Contagens, precisão, faixas de score e vagas 👎 recentes |
 | `reparse` | Reprocessa os e-mails crus guardados |
@@ -346,11 +346,13 @@ python3 -m workbot show "https://www.upwork.com/jobs/~..."
 
 ### `rejected [--days N]`
 
-Lista rejeições do gate (`rules.verdict = reject`) com os motivos guardados e o
-timestamp da decisão. Cada linha mostra o status atual da vaga, então vagas
-movidas para `review` aparecem como `[review]`. `--days` tem padrão `7`; `0`
-significa todo o período; valor negativo sai com `2`. Usa `rules.created_at`
-para a janela e nunca altera nenhuma tabela.
+Lista vagas cujo status atual é `rejected` ou `skip`, com os motivos de regra
+guardados (se houver) e o timestamp da decisão. O status exibido é o atual:
+vagas puladas aparecem como `[skip]`. Vagas em `review` ficam de fora porque são
+enviadas ao Telegram para revisão e não são tratadas como rejeitadas. `--days`
+tem padrão `7`; `0` significa todo o período; valor negativo sai com `2`. A
+janela usa `rules.created_at`, com fallback para `jobs.updated_at` quando não há
+linha de regra. Nunca altera nenhuma tabela.
 
 Windows:
 ```powershell

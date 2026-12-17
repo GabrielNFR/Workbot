@@ -48,7 +48,7 @@ Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source
 | `add` | Score a job you paste manually |
 | `status` | State, PID, counters and latest jobs |
 | `show` | Rules, score, notifications and feedback for one job |
-| `rejected` | Gate rejections with reasons in a time window |
+| `rejected` | Rejected and skipped jobs with reasons in a time window |
 | `stats` | Database counters as JSON |
 | `feedback` | Feedback counts, precision, score bands and recent 👎 jobs |
 | `reparse` | Reprocess stored raw e-mails |
@@ -339,11 +339,13 @@ python3 -m workbot show "https://www.upwork.com/jobs/~..."
 
 ### `rejected [--days N]`
 
-Lists gate rejections (`rules.verdict = reject`) with their stored reasons and
-decision timestamp. Each line shows the job's current status, so jobs moved to
-`review` appear as `[review]`. `--days` defaults to `7`; `0` means all time; a
-negative value exits `2`. It reads `rules.created_at` for the window and never
-modifies a table.
+Lists jobs whose current status is `rejected` or `skip`, with their stored rule
+reasons (if any) and decision timestamp. The displayed status is the job's
+current status: `skip` jobs show `[skip]`. Jobs in `review` are excluded because
+they are sent to Telegram for review and are not treated as rejected. `--days`
+defaults to `7`; `0` means all time; a negative value exits `2`. The window uses
+`rules.created_at`, falling back to `jobs.updated_at` when a rule row is absent.
+It never modifies a table.
 
 Windows:
 ```powershell
