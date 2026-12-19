@@ -66,7 +66,7 @@ Escolha a sua plataforma e siga o guia passo a passo:
 | Windows | [quickstart-windows.pt-BR.md](docs/quickstart-windows.pt-BR.md) | `.\scripts\workbot.cmd <comando>` |
 | Linux | [quickstart-linux.pt-BR.md](docs/quickstart-linux.pt-BR.md) | `python3 -m workbot <comando>` |
 
-Os dois guias seguem os mesmos quatro passos: copiar `config.toml` e `profile.toml`, definir os segredos, rodar `config-check` e `selftest`, e então `backfill`.
+No Windows, `.\scripts\bootstrap.cmd` detecta o Python, roda `workbot init`, pede os segredos com entrada oculta, valida e oferece `backfill` e autostart. No Linux, o guia segue os passos manuais: criar config/profile, definir os segredos, rodar `config-check` e `selftest`, e então `backfill`.
 
 Primeira vez no lado do Upwork? [docs/setup-upwork-gmail.pt-BR.md](docs/setup-upwork-gmail.pt-BR.md) mostra Freelancer Plus, preferências do alerta, filtro do Gmail, senha de app e o label que o WorkBot lê.
 
@@ -161,7 +161,7 @@ workbot/            núcleo (config, store, pipeline, dispatch, cli)
   analyze/          rules, llm, prompt
   notify/           telegram, console
 tests/              fixtures e testes offline
-scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, check_repo_hygiene
+scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, python-detect, install-autostart, install-task, deploy, check_repo_hygiene
 docs/architecture.md  fluxos, contrato de dados, modos de falha (inglês)
 docs/features.md      lista completa de features (inglês)
 docs/commands.pt-BR.md      referência completa do CLI

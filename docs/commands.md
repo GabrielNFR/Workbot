@@ -425,7 +425,7 @@ SQLite and never changes the profile automatically.
 | `DEEPSEEK_API_KEY` | Paid fallback |
 | `WORKBOT_CONFIG` | Alternative config path |
 | `WORKBOT_LANG` | Language override |
-| `WORKBOT_PYTHON` | Interpreter used by the Windows launcher |
+| `WORKBOT_PYTHON` | Explicit interpreter path for the Windows bootstrap and launcher |
 | `SSL_CERT_FILE` | CA bundle, set by the launcher when needed |
 
 ## Runtime files

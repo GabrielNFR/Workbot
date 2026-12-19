@@ -432,7 +432,7 @@ guardado no SQLite e nunca altera o perfil automaticamente.
 | `DEEPSEEK_API_KEY` | Fallback pago |
 | `WORKBOT_CONFIG` | Caminho alternativo do config |
 | `WORKBOT_LANG` | Sobrescreve o idioma |
-| `WORKBOT_PYTHON` | Interpretador usado pelo launcher do Windows |
+| `WORKBOT_PYTHON` | Caminho explícito do interpretador para o bootstrap e o launcher do Windows |
 | `SSL_CERT_FILE` | Bundle de CA, definido pelo launcher quando necessário |
 
 ## Arquivos de runtime

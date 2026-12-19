@@ -66,7 +66,7 @@ Pick your platform and follow the step-by-step guide:
 | Windows | [quickstart-windows.md](docs/quickstart-windows.md) | `.\scripts\workbot.cmd <command>` |
 | Linux | [quickstart-linux.md](docs/quickstart-linux.md) | `python3 -m workbot <command>` |
 
-Both guides follow the same four steps: copy `config.toml` and `profile.toml`, set the secrets, run `config-check` and `selftest`, then `backfill`.
+On Windows, `.\scripts\bootstrap.cmd` detects Python, runs `workbot init`, prompts for the secrets with hidden input, validates, and offers `backfill` and autostart. The Linux guide uses the manual steps: create the config/profile, set the secrets, run `config-check` and `selftest`, then `backfill`.
 
 First time on the Upwork side? [docs/setup-upwork-gmail.md](docs/setup-upwork-gmail.md) walks through Freelancer Plus, alert preferences, the Gmail filter, the app password and the label WorkBot reads.
 
@@ -161,7 +161,7 @@ workbot/            core (config, store, pipeline, dispatch, cli)
   analyze/          rules, llm, prompt
   notify/           telegram, console
 tests/              fixtures and offline tests
-scripts/            workbot.cmd/.ps1, install-autostart, install-task, deploy, check_repo_hygiene
+scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, python-detect, install-autostart, install-task, deploy, check_repo_hygiene
 docs/architecture.md  flows, data contract, failure modes
 docs/commands.md      full CLI reference
 docs/features.md      complete feature list

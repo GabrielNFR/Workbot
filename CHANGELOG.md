@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add Windows `scripts/bootstrap.cmd`/`bootstrap.ps1`: Python 3.11+ detection shared with the launcher, `init`, hidden secret prompts saved to the user registry after confirmation, `selftest`, and optional backfill/autostart; `-Check` runs in Windows CI.
 - Add a deterministic hard-requirement gate: explicit `Must have`/`Minimum Requirements`/`Pre-requisites` sections reject before the LLM unless a concrete item matches core/strong; generic terms and truncated descriptions are excluded, preserving the truncation review path.
 - Add `workbot show URL` (read-only rules/reasons, score, notifications, feedback) and `workbot rejected --days N` (rejected/skipped jobs with reasons; default 7, 0 all) for inspecting stored decisions without opening SQLite; `rejected` excludes `review` jobs and shows derived reasons for skipped jobs.
 - Add `workbot init`: an interactive setup wizard that generates and validates `config.toml` and `profile.toml` from package templates, refuses to overwrite without `--force`, and prints the secrets checklist without writing secrets.

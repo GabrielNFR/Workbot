@@ -44,6 +44,26 @@ jobs:
       - name: Repo hygiene (secrets and artifacts)
         run: python scripts/check_repo_hygiene.py
 
+      - name: Windows bootstrap check
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\scripts\bootstrap.cmd -Check
+
+      - name: Windows bootstrap missing Python check
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:WORKBOT_PYTHON = "C:\does-not-exist\python.exe"
+          $output = & .\scripts\bootstrap.cmd -Check 2>&1
+          $code = $LASTEXITCODE
+          if ($code -eq 0) {
+            throw "bootstrap should fail when WORKBOT_PYTHON is invalid"
+          }
+          if (($output -join "`n") -notmatch "WORKBOT_PYTHON") {
+            throw "bootstrap did not report the invalid WORKBOT_PYTHON"
+          }
+          Write-Host "bootstrap missing-Python check ok"
+
   package:
     needs: test
     if: startsWith(github.ref, 'refs/tags/v')

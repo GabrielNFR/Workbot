@@ -12,32 +12,13 @@ From zero to a running daemon on Windows 10/11. Every command runs in
 - Gmail account with 2-Step Verification, or another IMAP provider.
 - Telegram account and a bot token.
 
-## 2. Get the project and create the configs
+## 2. Get the project
 
 ```powershell
 cd $env:USERPROFILE
 git clone https://github.com/GabrielNFR/Workbot.git WorkBot
 cd WorkBot
-.\scripts\workbot.cmd init
 ```
-
-The wizard prompts for language, IMAP user, Gmail label, optional Telegram chat
-id, dry-run mode and the profile fields. It writes `config.toml` and
-`profile.toml`, validates both with the normal loaders, and prints the secrets
-checklist. Existing files are refused unless you pass `--force`.
-
-Manual alternative:
-
-```powershell
-Copy-Item config.example.toml config.toml
-Copy-Item profile.example.toml profile.toml
-notepad config.toml
-notepad profile.toml
-```
-
-In that path, set at least `imap.user`, `imap.mailbox`, the optional
-`[telegram].chat_id`, `[app].language`, `notify.dry_run`, and the profile rates,
-skills and dealbreakers.
 
 ## 3. Create the app password and the bot
 
@@ -51,19 +32,29 @@ Telegram: talk to [@BotFather](https://t.me/BotFather), send `/newbot`, keep the
 token, open the bot and press Start. Get your numeric id with
 [@userinfobot](https://t.me/userinfobot).
 
-## 4. Set the secrets
+## 4. Run the bootstrap
 
 ```powershell
-setx WORKBOT_IMAP_PASSWORD "xxxx xxxx xxxx xxxx"
-setx WORKBOT_TELEGRAM_TOKEN "123456:ABC..."
-setx OPENROUTER_API_KEY "sk-or-..."
-setx DEEPSEEK_API_KEY "sk-..."
+.\scripts\bootstrap.cmd
 ```
 
-The launcher reads these from the user registry on every run, so it works even
-in a terminal opened before `setx`. A new terminal also sees them.
+The bootstrap detects Python 3.11+ (`WORKBOT_PYTHON`, msys, `py -3` or
+`python`), runs `workbot init` when `config.toml` and `profile.toml` do not
+exist, and prompts for the secrets with hidden input. It shows only the
+environment variable names and asks for confirmation before writing values to
+the user registry. It then runs `config-check --imap` and `selftest`, and offers
+`backfill` and autostart.
+
+Existing config/profile files are not overwritten. For a non-interactive
+sanity check (used by CI) run `.\scripts\bootstrap.cmd -Check`; it does not
+write files, prompt for secrets, or change the registry.
+
+Manual alternative: run `.\scripts\workbot.cmd init`, set the secrets with
+`setx`, then run `config-check` and `selftest` manually as described below.
 
 ## 5. Validate
+
+The bootstrap already runs these. To recheck later:
 
 ```powershell
 .\scripts\workbot.cmd config-check
@@ -74,6 +65,8 @@ Expected: `ok` for database, IMAP and Telegram; `skip` for anything not
 configured. `fail` means something needs fixing.
 
 ## 6. First read, without notifications
+
+The bootstrap offers `backfill`. If you skipped it:
 
 ```powershell
 .\scripts\workbot.cmd backfill
@@ -108,6 +101,8 @@ The daemon polls every 2 minutes, handles Telegram commands and survives
 restarts of its own cycle. The log is written to `.workbot\workbot.log`.
 
 ## 9. Start at login
+
+The bootstrap offers this; to install manually:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.ps1

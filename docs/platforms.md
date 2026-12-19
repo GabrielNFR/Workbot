@@ -14,9 +14,10 @@ how the process is stopped.
 | Topic | Windows | Linux |
 |---|---|---|
 | Launcher | `scripts\workbot.cmd` (or `.ps1`) | `python3 -m workbot <command>` |
-| Interpreter | project launcher picks msys or python.org | distro `python3` (3.11+) |
+| Setup | `scripts\bootstrap.cmd` prompts init, secrets and validation | copy/init config, set secrets, validate |
+| Interpreter | shared resolver: `WORKBOT_PYTHON`, msys, `py -3`, `python` | distro `python3` (3.11+) |
 | Default data dir | `%LOCALAPPDATA%\WorkBot` | `~/.local/share/WorkBot` |
-| Secrets | `setx NAME value`, then a new terminal | `export NAME=value` in `~/.profile` |
+| Secrets | bootstrap hidden prompt writes HKCU after confirmation; `setx` alternative | `export NAME=value` in `~/.profile` |
 | Autostart | Startup folder (`install-autostart.ps1`) or Task Scheduler | systemd user unit (`scripts/workbot.service`) |
 | Hidden process | `.vbs` -> hidden `powershell` -> python | systemd service |
 | Stop | `.\scripts\workbot.cmd stop` sends SIGTERM, which Windows turns into TerminateProcess | `python3 -m workbot stop` or `systemctl --user stop` sends SIGTERM |
@@ -29,6 +30,9 @@ how the process is stopped.
 ## Secrets
 
 Windows:
+
+`scripts\bootstrap.cmd` prompts for the secret values with hidden input, asks
+for confirmation, and writes them to the user registry. The manual equivalent:
 
 ```powershell
 setx WORKBOT_IMAP_PASSWORD "xxxx xxxx xxxx xxxx"

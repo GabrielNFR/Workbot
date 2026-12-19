@@ -14,9 +14,10 @@ são definidos e como o processo é encerrado.
 | Tema | Windows | Linux |
 |---|---|---|
 | Launcher | `scripts\workbot.cmd` (ou `.ps1`) | `python3 -m workbot <comando>` |
-| Interpretador | o launcher escolhe entre msys e python.org | `python3` da distro (3.11+) |
+| Setup | `scripts\bootstrap.cmd` conduz init, segredos e validação | copiar/init config, definir segredos, validar |
+| Interpretador | resolvedor compartilhado: `WORKBOT_PYTHON`, msys, `py -3`, `python` | `python3` da distro (3.11+) |
 | Diretório de dados padrão | `%LOCALAPPDATA%\WorkBot` | `~/.local/share/WorkBot` |
-| Segredos | `setx NOME valor`, depois um terminal novo | `export NOME=valor` em `~/.profile` |
+| Segredos | bootstrap pergunta oculto e grava no HKCU após confirmação; `setx` alternativa | `export NOME=valor` em `~/.profile` |
 | Autostart | pasta Startup (`install-autostart.ps1`) ou Task Scheduler | unit de usuário do systemd (`scripts/workbot.service`) |
 | Processo oculto | `.vbs` -> `powershell` oculto -> python | serviço systemd |
 | Parar | `.\scripts\workbot.cmd stop` envia SIGTERM, que o Windows converte em TerminateProcess | `python3 -m workbot stop` ou `systemctl --user stop` envia SIGTERM |
@@ -29,6 +30,9 @@ são definidos e como o processo é encerrado.
 ## Segredos
 
 Windows:
+
+`scripts\bootstrap.cmd` pede os segredos com entrada oculta, confirma e grava
+no registro do usuário. O equivalente manual:
 
 ```powershell
 setx WORKBOT_IMAP_PASSWORD "xxxx xxxx xxxx xxxx"

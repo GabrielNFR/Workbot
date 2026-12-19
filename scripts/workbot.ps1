@@ -40,17 +40,17 @@ if (-not $env:SSL_CERT_FILE) {
   }
 }
 
-$python = $env:WORKBOT_PYTHON
-if (-not $python) {
-  if (Test-Path "C:\msys64\ucrt64\bin\python.exe") {
-    $python = "C:\msys64\ucrt64\bin\python.exe"
-  }
-  else {
-    $python = "python"
-  }
-}
-
 $projectRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "python-detect.ps1")
+try {
+  $pythonInfo = Resolve-WorkBotPython -ProjectRoot $projectRoot
+}
+catch {
+  [Console]::Error.WriteLine("workbot: " + $_.Exception.Message)
+  exit 2
+}
+$python = $pythonInfo.Python
+
 Push-Location $projectRoot
 try {
   & $python -m workbot @args
