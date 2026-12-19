@@ -33,6 +33,9 @@ process is stopped. The complete comparison is in [platforms.md](platforms.md).
 
 Exit codes: `0` success, `1` runtime failure, `2` configuration, profile, source or usage error.
 
+Relative `app.data_dir` paths resolve against the directory containing the
+config file selected by `--config` (or `config.toml` in the current directory).
+
 ## Commands
 
 | Command | Purpose |

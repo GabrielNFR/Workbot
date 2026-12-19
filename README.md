@@ -44,6 +44,11 @@ Example: `.\scripts\workbot.cmd status` on Windows,
 `python3 -m workbot status` on Linux. The installed command has the same
 arguments; `uvx --from . workbot <command>` uses the checkout's code.
 
+`workbot` reads `config.toml` from the current directory (or `--config`).
+Relative `app.data_dir` paths resolve against the directory containing that
+config file, so running the installed command from the checkout root uses the
+same `.workbot` database as the clone launcher.
+
 ## The problem
 
 Job alerts arrive fast but raw: low budgets, clients with no history, stacks outside your profile, vague scope. Screening by hand costs Connects and attention, and native filters do not know what "good for you" means.
@@ -161,7 +166,7 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 193 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 194 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```

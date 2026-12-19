@@ -44,6 +44,11 @@ Exemplo: `.\scripts\workbot.cmd status` no Windows,
 `python3 -m workbot status` no Linux. O comando instalado aceita os mesmos
 argumentos; `uvx --from . workbot <comando>` usa o código do checkout.
 
+O `workbot` lê `config.toml` do diretório atual (ou `--config`). Caminhos
+relativos em `app.data_dir` resolvem contra o diretório do arquivo de config;
+rodar o comando instalado da raiz do clone usa o mesmo banco `.workbot` do
+launcher.
+
 ## O problema
 
 Alertas de vaga chegam rápido, mas chegam crus: budget baixo, cliente sem histórico, stack fora do perfil, escopo vago. Triar à mão custa Connects e atenção. E os filtros nativos não sabem o que é "bom para você".
@@ -161,7 +166,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 193 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 194 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

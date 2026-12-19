@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Resolve relative `app.data_dir` paths against the directory containing the selected config file, so the installed `workbot` command uses the checkout's `.workbot` database instead of a path under site-packages.
 - Add installable package metadata (`pyproject.toml`) with the `workbot` console entry point, dynamic version, templates as package data, and wheel build/install smoke checks in CI; clone launchers remain supported.
 - Add Windows `scripts/bootstrap.cmd`/`bootstrap.ps1`: Python 3.11+ detection shared with the launcher, `init`, hidden secret prompts saved to the user registry after confirmation, `selftest`, and optional backfill/autostart; `-Check` runs in Windows CI.
 - Add a deterministic hard-requirement gate: explicit `Must have`/`Minimum Requirements`/`Pre-requisites` sections reject before the LLM unless a concrete item matches core/strong; generic terms and truncated descriptions are excluded, preserving the truncation review path.

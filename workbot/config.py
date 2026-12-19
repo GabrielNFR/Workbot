@@ -202,7 +202,7 @@ def load_config(
     if data_dir_raw:
         data_dir = Path(data_dir_raw).expanduser()
         if not data_dir.is_absolute():
-            data_dir = PROJECT_ROOT / data_dir
+            data_dir = config_path.resolve().parent / data_dir
     else:
         data_dir = default_data_dir()
 

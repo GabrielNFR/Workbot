@@ -8,7 +8,13 @@ from unittest.mock import patch
 
 from tests.helpers import FIXTURE_EMAIL, cleanup_data_dir, make_data_dir, make_settings
 from workbot.cli import main
-from workbot.config import PROJECT_ROOT, ConfigError, NotifySettings, TelegramSettings
+from workbot.config import (
+    PROJECT_ROOT,
+    ConfigError,
+    NotifySettings,
+    TelegramSettings,
+    load_config,
+)
 from workbot.notify import build_notifier
 
 
@@ -31,6 +37,19 @@ class CliTests(unittest.TestCase):
         )
         self.assertEqual(code, 0, output)
         self.assertIn("config ok", output)
+
+    def test_relative_data_dir_resolves_against_config_directory(self) -> None:
+        directory = make_data_dir()
+        self.addCleanup(cleanup_data_dir, directory)
+        config = directory / "config.toml"
+        config.write_text(
+            '[app]\ndata_dir = ".workbot"\n[llm]\nstrategy = "off"\n',
+            encoding="utf-8",
+        )
+
+        settings = load_config(config)
+
+        self.assertEqual(settings.data_dir, directory / ".workbot")
 
     def config_path(self, config: str) -> Path:
         data_dir = make_data_dir()

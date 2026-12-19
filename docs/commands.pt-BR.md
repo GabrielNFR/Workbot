@@ -35,6 +35,9 @@ e na forma de parar o processo. A comparação completa está em
 Códigos de saída: `0` sucesso, `1` falha de execução, `2` erro de configuração,
 perfil, fonte ou uso.
 
+Caminhos relativos em `app.data_dir` resolvem contra o diretório do arquivo de
+config selecionado por `--config` (ou `config.toml` no diretório atual).
+
 ## Comandos
 
 | Comando | Para que serve |
