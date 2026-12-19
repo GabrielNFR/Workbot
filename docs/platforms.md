@@ -26,7 +26,7 @@ how the process is stopped.
 | CA bundle | installed command and launcher set `SSL_CERT_FILE` from msys/Git when needed | system CA store, no extra step |
 | Logs | `.workbot\workbot.log` | `.workbot/workbot.log` |
 | Deploy script | `scripts\deploy.ps1` | manual `git pull` and service restart |
-| CI | `windows-latest` job | `ubuntu-latest` job |
+| CI | `windows-latest` tests and bootstrap checks | `ubuntu-latest` tests and wheel job |
 
 ## Secrets
 
@@ -125,8 +125,9 @@ instance and the next start overwrites the PID file.
 ## Paths
 
 `app.data_dir` empty resolves to the platform default shown above. A relative
-path resolves against the project root on both platforms, so `.workbot` means
-inside the repository.
+path resolves against the directory containing the selected config file, so
+with `config.toml` at the repository root `.workbot` means inside the
+repository.
 
 `config.toml` and `profile.toml` are not versioned. On Linux, keep the data dir
 private:

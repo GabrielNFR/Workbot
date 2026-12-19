@@ -157,8 +157,13 @@ Job states: `new`, `seen`, `rejected`, `review`, `pending`, `failed`, `notified`
 
 ## Operations on Windows
 
-- `scripts/workbot.cmd` launcher: loads secrets and a CA bundle from the user
-  registry, picks a working interpreter.
+- `scripts/bootstrap.cmd` is the one-command setup: Python detection, `init`,
+  hidden secret prompts, registry writes after confirmation, `selftest`,
+  `backfill` and autostart; it also registers `WORKBOT_CONFIG`/`WORKBOT_PROFILE`.
+- `scripts/workbot.cmd` launcher: loads secrets, config/profile paths and a CA
+  bundle from the user registry, picks a working interpreter.
+- The uv-installed `workbot` command hydrates the same Windows environment
+  automatically; `fake-run` works from the wheel.
 - Autostart at login through the Startup folder, no admin.
 - Alternative Task Scheduler installer where permissions allow.
 - Single-instance lock file plus `workbot stop`.
@@ -192,15 +197,18 @@ Job states: `new`, `seen`, `rejected`, `review`, `pending`, `failed`, `notified`
 ## Platforms
 
 Windows and Linux share the same pipeline, database, rules, scoring, delivery
-and tests. The launcher, autostart, secret persistence, stop signal and CA
-bundle handling differ; the complete comparison is in [platforms.md](platforms.md)
+and tests. The launcher/install form, autostart, secret persistence, stop signal
+and CA bundle handling differ; the installed command now matches the Windows
+launcher's environment hydration, but remains a package snapshot. The complete
+comparison is in [platforms.md](platforms.md)
 and the step-by-step guides are [Windows](quickstart-windows.md) and
 [Linux](quickstart-linux.md).
 
 ## Quality and security
 
 - 199 offline tests, no network in the suite.
-- CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene.
+- CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene
+  and Windows bootstrap checks; a separate wheel job tests installation and `uvx`.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the
   database are not versioned.

@@ -61,7 +61,7 @@ config file selected by `--config` (or `config.toml` in the current directory).
 | `redispatch` | Resend held/skipped jobs under the current policy |
 | `review` | Move suspected truncation rejections to review |
 | `llm-models` | List zero-priced models on the provider |
-| `fake-run` | Offline demo over the fixture |
+| `fake-run` | Offline demo over the bundled fixture |
 
 ## Setup and checks
 

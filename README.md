@@ -183,7 +183,7 @@ python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```
 
-CI (GitHub Actions) runs on Ubuntu and Windows: compile, offline suite, `config-check`, `fake-run` and the hygiene check. No secrets, no network calls in tests.
+CI (GitHub Actions) runs on Ubuntu and Windows: compile, offline suite, `config-check`, `fake-run`, hygiene, the Windows bootstrap checks and a wheel build/install/`uvx` smoke job. No secrets, no network calls in tests.
 
 ## Project layout
 
@@ -195,7 +195,7 @@ workbot/            core (config, store, pipeline, dispatch, cli)
   analyze/          rules, llm, prompt
   notify/           telegram, console
 tests/              fixtures and offline tests
-scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, python-detect, install-autostart, install-task, deploy, check_repo_hygiene
+scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, bootstrap_config.py, python-detect, install-autostart, install-task, deploy, check_repo_hygiene
 docs/architecture.md  flows, data contract, failure modes
 docs/commands.md      full CLI reference
 docs/features.md      complete feature list

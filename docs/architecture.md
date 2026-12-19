@@ -112,7 +112,7 @@ payload size therefore does not depend on the job URL length.
 
 ## Decisions
 
-- **No dependencies.** The project's value is the judgment, not the plumbing. Stdlib shrinks the attack surface and makes it trivial to run anywhere.
+- **No runtime dependencies.** The project's value is the judgment, not the plumbing. Stdlib shrinks the attack surface and makes it trivial to run anywhere; installation of the package is optional.
 - **Tolerant parser.** The alert layout is not our contract; the only invariant is the job link. Raw text is stored with a version so it can be reprocessed.
 - **LLM chain on failure, not on quality.** Escalating because "the score looked low" would make cost unpredictable and scores incomparable.
 - **No quiet hours.** The user controls silence in Telegram itself; the system only caps volume.
@@ -135,7 +135,7 @@ payload size therefore does not depend on the job URL length.
 
 ## CI/CD
 
-- CI: Ubuntu/Windows matrix, Python 3.13, compile plus offline tests plus `config-check` plus `fake-run` plus hygiene.
+- CI: Ubuntu/Windows matrix (Python 3.13) runs compile, offline tests, `config-check`, `fake-run` and hygiene; Windows also runs `bootstrap.cmd -Check` and the invalid-`WORKBOT_PYTHON` check. A separate Ubuntu wheel job builds/installs the wheel, inspects its contents and runs `fake-run`/`status`/`uvx`.
 - Release: tag `vX.Y.Z` produces a zip through `git archive`.
 - Manual deploy: SQLite backup, tag checkout, `selftest` (config, database, IMAP, Telegram, LLM), restart the scheduled task or warn to restart the autostart manually, then `status`; automatic rollback to the previous tag if anything fails.
 - Migrations are additive: older code can read the newer database, so a rollback does not corrupt data.

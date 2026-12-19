@@ -5,6 +5,10 @@
 From zero to a running daemon on Linux. Commands run in a terminal, from the
 project root.
 
+The guide uses the clone (`python3 -m workbot`). Optionally install the
+command with `uv tool install .` and use `workbot`; see the README for the
+installed-command behavior.
+
 ## 1. Requirements
 
 - Python 3.11+ (`python3 --version`).

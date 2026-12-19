@@ -64,7 +64,7 @@ config selecionado por `--config` (ou `config.toml` no diretório atual).
 | `redispatch` | Reenvia vagas held/skipped pela política atual |
 | `review` | Move rejeições suspeitas de truncamento para revisão |
 | `llm-models` | Lista modelos de preço zero no provedor |
-| `fake-run` | Demo offline sobre o fixture |
+| `fake-run` | Demo offline sobre o fixture embutido |
 
 ## Configuração e checagens
 

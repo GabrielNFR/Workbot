@@ -26,7 +26,7 @@ são definidos e como o processo é encerrado.
 | Bundle de CA | o comando instalado e o launcher definem `SSL_CERT_FILE` a partir do msys/Git quando necessário | CA do sistema, sem passo extra |
 | Logs | `.workbot\workbot.log` | `.workbot/workbot.log` |
 | Script de deploy | `scripts\deploy.ps1` | `git pull` manual e restart do serviço |
-| CI | job `windows-latest` | job `ubuntu-latest` |
+| CI | testes e checks de bootstrap no `windows-latest` | testes e job de wheel no `ubuntu-latest` |
 
 ## Segredos
 
@@ -127,8 +127,9 @@ o próximo start sobrescreve o PID.
 ## Caminhos
 
 `app.data_dir` vazio resolve para o padrão da plataforma mostrado acima. Um
-caminho relativo resolve contra a raiz do projeto nas duas, então `.workbot`
-significa dentro do repositório.
+caminho relativo resolve contra o diretório do config selecionado, então com
+`config.toml` na raiz do repositório `.workbot` significa dentro do
+repositório.
 
 `config.toml` e `profile.toml` não são versionados. No Linux, mantenha o
 diretório de dados privado:
