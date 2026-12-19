@@ -17,7 +17,8 @@ available. To test a checkout without installing it, run
 
 Every example below shows the two clone forms; the installed `workbot` command
 has the same arguments. On Windows the clone launcher also loads secrets and
-the CA bundle.
+the CA bundle; the installed command now performs that hydration itself and
+reads `WORKBOT_CONFIG`/`WORKBOT_PROFILE` from the user environment when present.
 
 Windows and Linux differ in launcher, autostart, secret persistence and how a
 process is stopped. The complete comparison is in [platforms.md](platforms.md).
@@ -27,7 +28,7 @@ process is stopped. The complete comparison is in [platforms.md](platforms.md).
 | Option | Meaning |
 |---|---|
 | `--config PATH` | Config file. Defaults to `config.toml` or `WORKBOT_CONFIG` |
-| `--profile PATH` | Requirements profile. Defaults to `profile.toml` |
+| `--profile PATH` | Requirements profile. Defaults to `WORKBOT_PROFILE` or `profile.toml` |
 | `--lang en\|pt-BR` | Overrides `app.language` for this run |
 | `--help` | Command help |
 
@@ -402,8 +403,9 @@ Requires the provider API key. Use it when a free model ID changes.
 
 ### `fake-run`
 
-Runs the whole pipeline over `tests/fixtures/emails/sample_alert.eml` in a
-temporary database, with the LLM off. Deterministic and offline, used by CI.
+Runs the whole pipeline over a bundled demo e-mail in a temporary database,
+with the LLM off. Deterministic and offline, used by CI; works from the
+installed package as well as the clone.
 
 ## Telegram commands
 
@@ -429,6 +431,7 @@ SQLite and never changes the profile automatically.
 | `OPENROUTER_API_KEY` | Free model chain |
 | `DEEPSEEK_API_KEY` | Paid fallback |
 | `WORKBOT_CONFIG` | Alternative config path |
+| `WORKBOT_PROFILE` | Alternative profile path |
 | `WORKBOT_LANG` | Language override |
 | `WORKBOT_PYTHON` | Explicit interpreter path for the Windows bootstrap and launcher |
 | `SSL_CERT_FILE` | CA bundle, set by the launcher when needed |

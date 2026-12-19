@@ -15,15 +15,15 @@ são definidos e como o processo é encerrado.
 |---|---|---|
 | Instalação | `uv tool install .`; o launcher do clone continua | `uv tool install .`; `python3 -m workbot` continua |
 | Launcher | `workbot` (instalado) ou `scripts\workbot.cmd` | `workbot` (instalado) ou `python3 -m workbot <comando>` |
-| Setup | `scripts\bootstrap.cmd` conduz init, segredos e validação | copiar/init config, definir segredos, validar |
+| Setup | `scripts\bootstrap.cmd` conduz init, segredos e validação; registra `WORKBOT_CONFIG`/`WORKBOT_PROFILE` | copiar/init config, definir segredos, validar |
 | Interpretador | resolvedor compartilhado: `WORKBOT_PYTHON`, msys, `py -3`, `python` | `python3` da distro (3.11+) |
 | Diretório de dados padrão | `%LOCALAPPDATA%\WorkBot` | `~/.local/share/WorkBot` |
-| Segredos | bootstrap pergunta oculto e grava no HKCU após confirmação; `setx` alternativa | `export NOME=valor` em `~/.profile` |
+| Segredos | bootstrap pergunta oculto e grava no HKCU após confirmação; o comando instalado lê o HKCU; `setx` alternativa | `export NOME=valor` em `~/.profile` |
 | Autostart | pasta Startup (`install-autostart.ps1`) ou Task Scheduler | unit de usuário do systemd (`scripts/workbot.service`) |
 | Processo oculto | `.vbs` -> `powershell` oculto -> python | serviço systemd |
 | Parar | `.\scripts\workbot.cmd stop` envia SIGTERM, que o Windows converte em TerminateProcess | `python3 -m workbot stop` ou `systemctl --user stop` envia SIGTERM |
 | Lock file | `msvcrt.locking` mais `daemon.pid` | `flock` mais `daemon.pid` |
-| Bundle de CA | o launcher define `SSL_CERT_FILE` a partir do msys/Git quando necessário | CA do sistema, sem passo extra |
+| Bundle de CA | o comando instalado e o launcher definem `SSL_CERT_FILE` a partir do msys/Git quando necessário | CA do sistema, sem passo extra |
 | Logs | `.workbot\workbot.log` | `.workbot/workbot.log` |
 | Script de deploy | `scripts\deploy.ps1` | `git pull` manual e restart do serviço |
 | CI | job `windows-latest` | job `ubuntu-latest` |
@@ -42,8 +42,10 @@ setx OPENROUTER_API_KEY "sk-or-..."
 ```
 
 `setx` grava no registro do usuário. Só terminais abertos depois enxergam o
-valor. O `scripts\workbot.cmd` lê o registro a cada execução, então funciona até
-em terminal antigo.
+valor. O `scripts\workbot.cmd` e o comando instalado `workbot` leem o registro a
+cada execução, então funciona até em terminal antigo. O bootstrap também
+registra os caminhos absolutos de `WORKBOT_CONFIG` e `WORKBOT_PROFILE`, então o
+comando instalado funciona de qualquer diretório.
 
 Linux:
 
@@ -56,6 +58,8 @@ export OPENROUTER_API_KEY="sk-or-..."
 Coloque essas linhas em `~/.profile` (ou `~/.bashrc`) para persistir. Para o
 systemd, um `EnvironmentFile` com modo `600` mantém as mesmas variáveis fora do
 shell.
+Para rodar o comando instalado fora do clone, defina `WORKBOT_CONFIG` e
+`WORKBOT_PROFILE` ou passe `--config`/`--profile`.
 
 ## Autostart
 

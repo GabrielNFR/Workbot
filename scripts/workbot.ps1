@@ -16,13 +16,15 @@ If PowerShell blocks the script, use the .cmd wrapper instead:
 
 $ErrorActionPreference = "Stop"
 
-$secretNames = @(
+$runtimeNames = @(
   "WORKBOT_IMAP_PASSWORD",
   "WORKBOT_TELEGRAM_TOKEN",
   "OPENROUTER_API_KEY",
-  "DEEPSEEK_API_KEY"
+  "DEEPSEEK_API_KEY",
+  "WORKBOT_CONFIG",
+  "WORKBOT_PROFILE"
 )
-foreach ($name in $secretNames) {
+foreach ($name in $runtimeNames) {
   if (-not [Environment]::GetEnvironmentVariable($name, "Process")) {
     $value = [Environment]::GetEnvironmentVariable($name, "User")
     if ($value) { [Environment]::SetEnvironmentVariable($name, $value, "Process") }

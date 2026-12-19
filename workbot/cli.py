@@ -14,9 +14,10 @@ from pathlib import Path
 from . import __version__
 from .analyze.llm import LlmClient, list_free_models
 from .config import (
-    PROJECT_ROOT,
     AppSettings,
     ConfigError,
+    LlmSettings,
+    NotifySettings,
     load_config,
     resolve_secret,
 )
@@ -35,19 +36,25 @@ from .profile import Profile, ProfileError, load_profile
 from .redispatch import redispatch
 from .reparse import reparse
 from .review import review_rejected
+from .runtime import prepare_runtime
 from .sources import SourceError, build_imap_source
 from .sources.imap_alert import LAST_UID_KEY, UIDVALIDITY_KEY
 from .sources.manual import TelegramCommands, parse_manual_text
 from .store import Store
 
 DEFAULT_PROFILE = "profile.toml"
-DEFAULT_FIXTURE = PROJECT_ROOT / "tests" / "fixtures" / "emails" / "sample_alert.eml"
 
 
 def _read_email(path: str) -> bytes:
     if path == "-":
         return sys.stdin.buffer.read()
     return Path(path).read_bytes()
+
+
+def _demo_email_bytes() -> bytes:
+    from importlib.resources import files
+
+    return files("workbot").joinpath("templates", "sample_alert.eml").read_bytes()
 
 
 def _common_parser() -> argparse.ArgumentParser:
@@ -65,7 +72,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="Upwork job alerts filtered by AI.",
     )
     parser.add_argument("--config", default=None, help="path to config.toml")
-    parser.add_argument("--profile", default=DEFAULT_PROFILE, help="path to profile.toml")
+    parser.add_argument(
+        "--profile",
+        default=None,
+        help="path to profile.toml (default: WORKBOT_PROFILE or profile.toml)",
+    )
     parser.add_argument("--lang", default=None, help="en or pt-BR (overrides config)")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -210,7 +221,11 @@ def _load_app(
 
 
 def _load_profile(args: argparse.Namespace) -> Profile:
-    return load_profile(args.profile)
+    return load_profile(_profile_path(args))
+
+
+def _profile_path(args: argparse.Namespace) -> str:
+    return args.profile or os.environ.get("WORKBOT_PROFILE") or DEFAULT_PROFILE
 
 
 def _off_llm(settings: AppSettings) -> LlmClient:
@@ -770,17 +785,29 @@ def cmd_status(args: argparse.Namespace) -> int:
 def cmd_fake_run() -> int:
     import shutil
     import uuid
-    from dataclasses import replace
 
-    data_dir = PROJECT_ROOT / ".ci-tmp" / uuid.uuid4().hex
+    data_dir = Path.cwd() / ".ci-tmp" / uuid.uuid4().hex
     data_dir.mkdir(parents=True, exist_ok=True)
     try:
-        settings = replace(
-            load_config(PROJECT_ROOT / "config.example.toml"),
+        settings = AppSettings(
             data_dir=data_dir,
+            llm=LlmSettings(strategy="off"),
+            notify=NotifySettings(dry_run=True),
         )
-        profile = load_profile(PROJECT_ROOT / "profile.example.toml")
-        parsed = parse_email(DEFAULT_FIXTURE.read_bytes())
+        profile = Profile(
+            core_skills=("Python", "FastAPI", "React", "TypeScript"),
+            strong_skills=("Postgres", "Docker", "AWS", "Playwright"),
+            avoid_skills=("WordPress", "Shopify", "PHP"),
+            dealbreakers=(
+                "unpaid test",
+                "free test",
+                "free work",
+                "agency only",
+                "must be online 9-5",
+            ),
+            headline="Dev full-stack (Python/React) focado em automacao, APIs e SaaS",
+        )
+        parsed = parse_email(_demo_email_bytes())
         for job in parsed.jobs:
             # The fixture is a frozen e-mail; without this the age gate would
             # hold everything once the file is older than max_job_age_hours.
@@ -902,7 +929,7 @@ def main(argv: list[str] | None = None) -> int:
             profile = _load_profile(args)
             print(f"{t('cli.config_ok')}  : {args.config or 'config.toml'} ({settings.db_path})")
             print(
-                f"{t('cli.profile_ok')}  : {args.profile} "
+                f"{t('cli.profile_ok')}  : {_profile_path(args)} "
                 f"({t('cli.core_skills', count=len(profile.core_skills))})"
             )
             return 0
@@ -960,5 +987,11 @@ def main(argv: list[str] | None = None) -> int:
     return 1
 
 
+def entrypoint() -> int:
+    """Console entry point used by the installed `workbot` command."""
+    prepare_runtime()
+    return main()
+
+
 if __name__ == "__main__":  # pragma: no cover
-    raise SystemExit(main())
+    raise SystemExit(entrypoint())

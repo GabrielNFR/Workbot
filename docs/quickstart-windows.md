@@ -49,6 +49,11 @@ Existing config/profile files are not overwritten. For a non-interactive
 sanity check (used by CI) run `.\scripts\bootstrap.cmd -Check`; it does not
 write files, prompt for secrets, or change the registry.
 
+The bootstrap also registers `WORKBOT_CONFIG` and `WORKBOT_PROFILE` in the
+user environment. The installed `workbot` command loads those paths, the
+user-registry secrets and the CA bundle automatically, so it works from other
+directories too.
+
 Manual alternative: run `.\scripts\workbot.cmd init`, set the secrets with
 `setx`, then run `config-check` and `selftest` manually as described below.
 

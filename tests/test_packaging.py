@@ -14,7 +14,7 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(project["name"], "workbot")
         self.assertEqual(project["requires-python"], ">=3.11")
         self.assertEqual(project["dependencies"], [])
-        self.assertEqual(project["scripts"]["workbot"], "workbot.cli:main")
+        self.assertEqual(project["scripts"]["workbot"], "workbot.cli:entrypoint")
 
     def test_dynamic_version_and_template_data(self) -> None:
         tool = self.data["tool"]["setuptools"]
@@ -23,6 +23,7 @@ class PackagingTests(unittest.TestCase):
             "workbot.__version__",
         )
         self.assertIn("templates/*.tmpl", tool["package-data"]["workbot"])
+        self.assertIn("templates/*.eml", tool["package-data"]["workbot"])
         self.assertEqual(tool["packages"]["find"]["include"], ["workbot*"])
 
 

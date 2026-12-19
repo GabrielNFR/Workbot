@@ -72,7 +72,7 @@ try {
     Write-Host "Creating config.toml and profile.toml with workbot init..."
     Push-Location $ProjectRoot
     try {
-      & $pythonInfo.Python -m workbot init
+      & $pythonInfo.Python -m workbot init --config $configPath --profile $profilePath
       $code = $LASTEXITCODE
     }
     finally {
@@ -85,6 +85,14 @@ try {
       throw "workbot init did not create both config.toml and profile.toml."
     }
   }
+
+  [Environment]::SetEnvironmentVariable("WORKBOT_CONFIG", $configPath, "User")
+  [Environment]::SetEnvironmentVariable("WORKBOT_PROFILE", $profilePath, "User")
+  [Environment]::SetEnvironmentVariable("WORKBOT_CONFIG", $configPath, "Process")
+  [Environment]::SetEnvironmentVariable("WORKBOT_PROFILE", $profilePath, "Process")
+  Write-Host "Registered config/profile paths for the installed workbot command:"
+  Write-Host "  WORKBOT_CONFIG=$configPath"
+  Write-Host "  WORKBOT_PROFILE=$profilePath"
 
   $secretReader = Join-Path $ProjectRoot "scripts\bootstrap_config.py"
   $secretJson = & $pythonInfo.Python $secretReader $configPath 2>&1

@@ -51,6 +51,20 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(settings.data_dir, directory / ".workbot")
 
+    def test_workbot_profile_env_is_used(self) -> None:
+        profile = PROJECT_ROOT / "profile.example.toml"
+        with patch.dict(os.environ, {"WORKBOT_PROFILE": str(profile)}, clear=True):
+            code, output = self.run_cli(
+                [
+                    "--config",
+                    str(PROJECT_ROOT / "config.example.toml"),
+                    "config-check",
+                ]
+            )
+
+        self.assertEqual(code, 0, output)
+        self.assertIn(str(profile), output)
+
     def config_path(self, config: str) -> Path:
         data_dir = make_data_dir()
         self.addCleanup(cleanup_data_dir, data_dir)

@@ -49,6 +49,11 @@ Arquivos de config/profile existentes não são sobrescritos. Para uma checagem
 não interativa (usada no CI), rode `.\scripts\bootstrap.cmd -Check`; ele não
 grava arquivos, não pede segredos e não altera o registro.
 
+O bootstrap também registra `WORKBOT_CONFIG` e `WORKBOT_PROFILE` no ambiente do
+usuário. O comando instalado `workbot` carrega esses caminhos, os segredos do
+registro e o bundle de CA automaticamente, então funciona de outros diretórios
+também.
+
 Alternativa manual: rode `.\scripts\workbot.cmd init`, defina os segredos com
 `setx`, e rode `config-check` e `selftest` manualmente como abaixo.
 

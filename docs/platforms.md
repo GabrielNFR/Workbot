@@ -15,15 +15,15 @@ how the process is stopped.
 |---|---|---|
 | Install | `uv tool install .`; clone launcher remains | `uv tool install .`; `python3 -m workbot` remains |
 | Launcher | `workbot` (installed) or `scripts\workbot.cmd` | `workbot` (installed) or `python3 -m workbot <command>` |
-| Setup | `scripts\bootstrap.cmd` prompts init, secrets and validation | copy/init config, set secrets, validate |
+| Setup | `scripts\bootstrap.cmd` prompts init, secrets and validation; registers `WORKBOT_CONFIG`/`WORKBOT_PROFILE` | copy/init config, set secrets, validate |
 | Interpreter | shared resolver: `WORKBOT_PYTHON`, msys, `py -3`, `python` | distro `python3` (3.11+) |
 | Default data dir | `%LOCALAPPDATA%\WorkBot` | `~/.local/share/WorkBot` |
-| Secrets | bootstrap hidden prompt writes HKCU after confirmation; `setx` alternative | `export NAME=value` in `~/.profile` |
+| Secrets | bootstrap hidden prompt writes HKCU after confirmation; installed command hydrates HKCU; `setx` alternative | `export NAME=value` in `~/.profile` |
 | Autostart | Startup folder (`install-autostart.ps1`) or Task Scheduler | systemd user unit (`scripts/workbot.service`) |
 | Hidden process | `.vbs` -> hidden `powershell` -> python | systemd service |
 | Stop | `.\scripts\workbot.cmd stop` sends SIGTERM, which Windows turns into TerminateProcess | `python3 -m workbot stop` or `systemctl --user stop` sends SIGTERM |
 | Lock file | `msvcrt.locking` plus `daemon.pid` | `flock` plus `daemon.pid` |
-| CA bundle | launcher sets `SSL_CERT_FILE` from msys/Git when needed | system CA store, no extra step |
+| CA bundle | installed command and launcher set `SSL_CERT_FILE` from msys/Git when needed | system CA store, no extra step |
 | Logs | `.workbot\workbot.log` | `.workbot/workbot.log` |
 | Deploy script | `scripts\deploy.ps1` | manual `git pull` and service restart |
 | CI | `windows-latest` job | `ubuntu-latest` job |
@@ -42,8 +42,10 @@ setx OPENROUTER_API_KEY "sk-or-..."
 ```
 
 `setx` writes to the user registry. Only terminals opened afterwards see the
-value. `scripts\workbot.cmd` reads the registry on every run, so it works even
-from an old terminal.
+value. `scripts\workbot.cmd` and the installed `workbot` command read the
+registry on every run, so it works even from an old terminal. The bootstrap
+also registers absolute `WORKBOT_CONFIG` and `WORKBOT_PROFILE` paths, so the
+installed command works from any directory.
 
 Linux:
 
@@ -55,6 +57,8 @@ export OPENROUTER_API_KEY="sk-or-..."
 
 Put those lines in `~/.profile` (or `~/.bashrc`) to persist. For systemd, an
 `EnvironmentFile` with mode `600` keeps the same variables out of the shell.
+To run the installed command outside the clone, set `WORKBOT_CONFIG` and
+`WORKBOT_PROFILE` or pass `--config`/`--profile`.
 
 ## Autostart
 

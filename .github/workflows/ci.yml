@@ -85,6 +85,17 @@ jobs:
           uv venv .venv-smoke
           uv pip install --python .venv-smoke/bin/python dist/*.whl
           .venv-smoke/bin/workbot version
+          .venv-smoke/bin/workbot fake-run
+
+      - name: Installed command uses explicit relative data_dir
+        run: |
+          mkdir -p .ci-tmp/installed-status
+          cp config.example.toml .ci-tmp/installed-status/config.toml
+          .venv-smoke/bin/workbot \
+            --config .ci-tmp/installed-status/config.toml \
+            --profile profile.example.toml \
+            status > status.txt
+          grep -q "installed-status/.workbot/workbot.db" status.txt
 
       - name: Inspect wheel contents
         run: |
@@ -97,6 +108,7 @@ jobs:
           required = {
               "workbot/templates/config_template.tmpl",
               "workbot/templates/profile_template.tmpl",
+              "workbot/templates/sample_alert.eml",
               "workbot/locales/en.py",
               "workbot/locales/pt_br.py",
           }
@@ -116,6 +128,9 @@ jobs:
 
       - name: Run package with uvx
         run: uvx --from . workbot version
+
+      - name: Run fake-run with uvx
+        run: uvx --from . workbot fake-run
 
   package:
     needs: test

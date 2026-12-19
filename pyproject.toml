@@ -17,7 +17,7 @@ Homepage = "https://github.com/GabrielNFR/Workbot"
 Repository = "https://github.com/GabrielNFR/Workbot"
 
 [project.scripts]
-workbot = "workbot.cli:main"
+workbot = "workbot.cli:entrypoint"
 
 [tool.setuptools.packages.find]
 include = ["workbot*"]
@@ -26,4 +26,4 @@ include = ["workbot*"]
 version = {attr = "workbot.__version__"}
 
 [tool.setuptools.package-data]
-workbot = ["templates/*.tmpl"]
+workbot = ["templates/*.tmpl", "templates/*.eml"]

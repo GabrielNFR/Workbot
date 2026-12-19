@@ -26,8 +26,9 @@ uv tool install .
 workbot version
 ```
 
-Use `uv tool install .` para ter um comando `workbot` permanente (por exemplo,
-para rodar o daemon). Para testar o checkout sem instalar:
+Use `uv tool install .` para ter um comando `workbot` permanente. No Windows,
+prefira `.\scripts\workbot.cmd` (ou `bootstrap.cmd`) para o daemon/autostart.
+Para testar o checkout sem instalar:
 
 ```bash
 uvx --from . workbot version
@@ -48,6 +49,16 @@ O `workbot` lê `config.toml` do diretório atual (ou `--config`). Caminhos
 relativos em `app.data_dir` resolvem contra o diretório do arquivo de config;
 rodar o comando instalado da raiz do clone usa o mesmo banco `.workbot` do
 launcher.
+
+No Windows, o comando instalado carrega automaticamente os mesmos segredos do
+registro do usuário e o bundle de CA que o launcher. O bootstrap também
+registra `WORKBOT_CONFIG` e `WORKBOT_PROFILE` no ambiente do usuário, então o
+`workbot` funciona de qualquer diretório depois de um bootstrap.
+
+O comando instalado é um snapshot do pacote. Depois de atualizar o repositório,
+rode `uv tool install . --force --reinstall`; `uvx --from .` sempre usa o
+checkout. Se o shell não encontrar `workbot`, adicione o diretório bin do uv ao
+PATH (por exemplo com `uv tool update-shell`) ou abra um terminal novo.
 
 ## O problema
 
@@ -166,7 +177,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 194 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 199 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

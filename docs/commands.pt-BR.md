@@ -17,7 +17,9 @@ disponível. Para testar o checkout sem instalar, use
 
 Todos os exemplos abaixo mostram as duas formas do clone; o comando instalado
 `workbot` aceita os mesmos argumentos. No Windows o launcher do clone também
-carrega segredos e o bundle de certificados.
+carrega segredos e o bundle de certificados; o comando instalado agora faz essa
+hidratação sozinho e lê `WORKBOT_CONFIG`/`WORKBOT_PROFILE` do ambiente do
+usuário quando presentes.
 
 Windows e Linux diferem no launcher, no autostart, na persistência dos segredos
 e na forma de parar o processo. A comparação completa está em
@@ -28,7 +30,7 @@ e na forma de parar o processo. A comparação completa está em
 | Opção | Significado |
 |---|---|
 | `--config CAMINHO` | Arquivo de config. Padrão: `config.toml` ou `WORKBOT_CONFIG` |
-| `--profile CAMINHO` | Perfil de requisitos. Padrão: `profile.toml` |
+| `--profile CAMINHO` | Perfil de requisitos. Padrão: `WORKBOT_PROFILE` ou `profile.toml` |
 | `--lang en\|pt-BR` | Sobrescreve `app.language` nesta execução |
 | `--help` | Ajuda do comando |
 
@@ -409,8 +411,9 @@ Exige a chave do provedor. Use quando um ID de modelo grátis mudar.
 
 ### `fake-run`
 
-Roda o pipeline inteiro sobre `tests/fixtures/emails/sample_alert.eml` em um
-banco temporário, com o LLM desligado. Determinístico e offline, usado pelo CI.
+Roda o pipeline inteiro sobre um e-mail de demonstração embutido no pacote, em
+um banco temporário, com o LLM desligado. Determinístico e offline, usado pelo
+CI; funciona no pacote instalado e no clone.
 
 ## Comandos do Telegram
 
@@ -436,6 +439,7 @@ guardado no SQLite e nunca altera o perfil automaticamente.
 | `OPENROUTER_API_KEY` | Cadeia de modelos grátis |
 | `DEEPSEEK_API_KEY` | Fallback pago |
 | `WORKBOT_CONFIG` | Caminho alternativo do config |
+| `WORKBOT_PROFILE` | Caminho alternativo do profile |
 | `WORKBOT_LANG` | Sobrescreve o idioma |
 | `WORKBOT_PYTHON` | Caminho explícito do interpretador para o bootstrap e o launcher do Windows |
 | `SSL_CERT_FILE` | Bundle de CA, definido pelo launcher quando necessário |

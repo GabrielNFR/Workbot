@@ -124,8 +124,10 @@ payload size therefore does not depend on the job URL length.
 
 ## Windows runtime
 
-- `scripts/workbot.cmd` calls `workbot.ps1`, which hydrates `WORKBOT_IMAP_PASSWORD`, `WORKBOT_TELEGRAM_TOKEN`, `OPENROUTER_API_KEY` and `DEEPSEEK_API_KEY` from the user registry and sets `SSL_CERT_FILE` when it finds a local bundle (msys/Git). This removes the "open a new terminal after setx" trap.
-- `scripts/bootstrap.cmd` / `bootstrap.ps1` is the one-command Windows setup: shared Python detection (`scripts/python-detect.ps1`), `workbot init`, hidden secret prompts, confirmed writes to the user registry, `selftest`, `backfill` and autostart offers. `-Check` is side-effect free for CI.
+- `scripts/workbot.cmd` calls `workbot.ps1`, which hydrates `WORKBOT_IMAP_PASSWORD`, `WORKBOT_TELEGRAM_TOKEN`, `OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `WORKBOT_CONFIG` and `WORKBOT_PROFILE` from the user registry and sets `SSL_CERT_FILE` when it finds a local bundle (msys/Git). This removes the "open a new terminal after setx" trap.
+- The installed `workbot` entry point runs the same hydration through `workbot/runtime.py`, so the uv-installed command has the same Windows environment behavior.
+- `scripts/bootstrap.cmd` / `bootstrap.ps1` is the one-command Windows setup: shared Python detection (`scripts/python-detect.ps1`), `workbot init`, hidden secret prompts, confirmed writes to the user registry, `WORKBOT_CONFIG`/`WORKBOT_PROFILE` path registration, `selftest`, `backfill` and autostart offers. `-Check` is side-effect free for CI.
+- `fake-run` uses a demo e-mail bundled in `workbot/templates` and builds its demo settings/profile in code, so it works inside the installed wheel.
 - Autostart: `install-autostart.ps1` writes a `.vbs` into the user's Startup folder. No admin, no Task Scheduler. `uninstall-autostart.ps1` removes it.
 - Alternative with restart on failure: `install-task.ps1`, when Task Scheduler allows creating the task.
 - Logs in `.workbot/workbot.log`, rotating, same format as the console. Each start records `daemon started (version=..., pid=...)`.
