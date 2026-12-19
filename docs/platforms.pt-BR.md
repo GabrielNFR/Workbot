@@ -13,7 +13,8 @@ são definidos e como o processo é encerrado.
 
 | Tema | Windows | Linux |
 |---|---|---|
-| Launcher | `scripts\workbot.cmd` (ou `.ps1`) | `python3 -m workbot <comando>` |
+| Instalação | `uv tool install .`; o launcher do clone continua | `uv tool install .`; `python3 -m workbot` continua |
+| Launcher | `workbot` (instalado) ou `scripts\workbot.cmd` | `workbot` (instalado) ou `python3 -m workbot <comando>` |
 | Setup | `scripts\bootstrap.cmd` conduz init, segredos e validação | copiar/init config, definir segredos, validar |
 | Interpretador | resolvedor compartilhado: `WORKBOT_PYTHON`, msys, `py -3`, `python` | `python3` da distro (3.11+) |
 | Diretório de dados padrão | `%LOCALAPPDATA%\WorkBot` | `~/.local/share/WorkBot` |

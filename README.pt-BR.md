@@ -16,16 +16,33 @@ e-mail de alerta -> IMAP -> parser -> dedupe (SQLite) -> regras -> LLM -> Telegr
 
 O feedback é guardado como o último voto por vaga. O `workbot status` conta e o `workbot feedback` mostra contagens, precisão e vagas 👎 recentes; nada altera regras ou scores automaticamente.
 
-## Como rodar os comandos
+## Instalando e rodando os comandos
 
-**Não existe um executável `workbot` instalado ainda.** Rode todo comando a partir da raiz do projeto:
+O WorkBot é instalável como pacote Python, sem dependências de runtime
+(Python 3.11+). A partir de um clone:
 
-| Plataforma | Forma |
+```bash
+uv tool install .
+workbot version
+```
+
+Use `uv tool install .` para ter um comando `workbot` permanente (por exemplo,
+para rodar o daemon). Para testar o checkout sem instalar:
+
+```bash
+uvx --from . workbot version
+```
+
+Os launchers do clone continuam funcionando:
+
+| Plataforma | Forma pelo clone |
 |---|---|
 | Windows (PowerShell) | `.\scripts\workbot.cmd <comando>` |
 | Linux | `python3 -m workbot <comando>` |
 
-Exemplo: `.\scripts\workbot.cmd status` no Windows, `python3 -m workbot status` no Linux. Digitar só `workbot` dá "comando não encontrado"; o binário só existe depois de empacotar e instalar o projeto.
+Exemplo: `.\scripts\workbot.cmd status` no Windows,
+`python3 -m workbot status` no Linux. O comando instalado aceita os mesmos
+argumentos; `uvx --from . workbot <comando>` usa o código do checkout.
 
 ## O problema
 
@@ -45,7 +62,7 @@ O WorkBot transforma a sua lista de requisitos em um gate determinístico mais u
 ## Por que essas decisões
 
 - **E-mail em vez de raspagem.** O Upwork proíbe automação de navegador e derruba contas por isso. Ler o próprio e-mail não toca no site; é o único caminho automático que mantém a conta fora do risco.
-- **Biblioteca padrão, zero dependências.** `imaplib`, `email`, `html.parser`, `sqlite3`, `urllib`, `tomllib`. Roda em qualquer Python 3.11+, sem `pip install`, sem build, sem supply chain.
+- **Biblioteca padrão, zero dependências de runtime.** `imaplib`, `email`, `html.parser`, `sqlite3`, `urllib`, `tomllib`. Roda em qualquer Python 3.11+; a instalação é opcional (`uv tool install .` ou `uvx --from .`) e o clone não precisa de build.
 - **Regras antes do LLM.** Corta custo e latência; o modelo recebe poucas vagas por ciclo e responde em JSON validado.
 - **Fonte atrás de interface.** Se o canal mudar (webhook, outro provedor), muda um adapter e o resto fica.
 
@@ -144,7 +161,7 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 191 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 193 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```

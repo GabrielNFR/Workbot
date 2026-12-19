@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "workbot"
+dynamic = ["version"]
+description = "Personal Upwork job filter: rules, LLM scoring and Telegram alerts"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+license = {file = "LICENSE"}
+authors = [{name = "Gabriel Neves Ferreira da Rocha"}]
+
+[project.urls]
+Homepage = "https://github.com/GabrielNFR/Workbot"
+Repository = "https://github.com/GabrielNFR/Workbot"
+
+[project.scripts]
+workbot = "workbot.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["workbot*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "workbot.__version__"}
+
+[tool.setuptools.package-data]
+workbot = ["templates/*.tmpl"]

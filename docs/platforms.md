@@ -13,7 +13,8 @@ how the process is stopped.
 
 | Topic | Windows | Linux |
 |---|---|---|
-| Launcher | `scripts\workbot.cmd` (or `.ps1`) | `python3 -m workbot <command>` |
+| Install | `uv tool install .`; clone launcher remains | `uv tool install .`; `python3 -m workbot` remains |
+| Launcher | `workbot` (installed) or `scripts\workbot.cmd` | `workbot` (installed) or `python3 -m workbot <command>` |
 | Setup | `scripts\bootstrap.cmd` prompts init, secrets and validation | copy/init config, set secrets, validate |
 | Interpreter | shared resolver: `WORKBOT_PYTHON`, msys, `py -3`, `python` | distro `python3` (3.11+) |
 | Default data dir | `%LOCALAPPDATA%\WorkBot` | `~/.local/share/WorkBot` |

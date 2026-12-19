@@ -2,20 +2,22 @@
 
 [English](commands.md) | [Português](commands.pt-BR.md)
 
-Referência completa do CLI. Rode todo comando a partir da raiz do projeto.
+Referência completa do CLI.
 
-## Não existe um executável `workbot`
+## Comando instalado e formas do clone
 
-O projeto ainda não é instalado como binário. `workbot` é o nome do CLI; invoque assim:
+Depois de `uv tool install .` na raiz do projeto, `workbot <comando>` fica
+disponível. Para testar o checkout sem instalar, use
+`uvx --from . workbot <comando>`. Sem instalar, a partir de um clone:
 
-| Plataforma | Forma completa |
+| Plataforma | Forma pelo clone |
 |---|---|
 | Windows | `.\scripts\workbot.cmd <comando>` |
 | Linux | `python3 -m workbot <comando>` |
 
-Todos os exemplos abaixo mostram as duas formas. Digitar só `workbot` dá
-"comando não encontrado". No Windows o launcher também carrega segredos e o
-bundle de certificados.
+Todos os exemplos abaixo mostram as duas formas do clone; o comando instalado
+`workbot` aceita os mesmos argumentos. No Windows o launcher do clone também
+carrega segredos e o bundle de certificados.
 
 Windows e Linux diferem no launcher, no autostart, na persistência dos segredos
 e na forma de parar o processo. A comparação completa está em

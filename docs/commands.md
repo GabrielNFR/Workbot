@@ -2,20 +2,22 @@
 
 [English](commands.md) | [Português](commands.pt-BR.md)
 
-Complete CLI reference. Run every command from the project root.
+Complete CLI reference.
 
-## There is no `workbot` executable
+## Installed command and clone forms
 
-The project is not packaged as a binary yet. `workbot` is the CLI name; invoke it as:
+After `uv tool install .` from the project root, `workbot <command>` is
+available. To test a checkout without installing it, run
+`uvx --from . workbot <command>`. From a clone without installing it, use:
 
-| Platform | Full form |
+| Platform | Clone form |
 |---|---|
 | Windows | `.\scripts\workbot.cmd <command>` |
 | Linux | `python3 -m workbot <command>` |
 
-Every example below shows both forms. Typing only `workbot` fails with
-"command not found". On Windows the launcher also loads secrets and the CA
-bundle.
+Every example below shows the two clone forms; the installed `workbot` command
+has the same arguments. On Windows the clone launcher also loads secrets and
+the CA bundle.
 
 Windows and Linux differ in launcher, autostart, secret persistence and how a
 process is stopped. The complete comparison is in [platforms.md](platforms.md).

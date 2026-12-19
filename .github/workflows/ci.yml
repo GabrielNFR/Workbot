@@ -65,6 +65,58 @@ jobs:
           Write-Host "bootstrap missing-Python check ok"
           exit 0
 
+  wheel:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Build wheel
+        run: uv build --wheel
+
+      - name: Install wheel in a clean venv
+        run: |
+          uv venv .venv-smoke
+          uv pip install --python .venv-smoke/bin/python dist/*.whl
+          .venv-smoke/bin/workbot version
+
+      - name: Inspect wheel contents
+        run: |
+          python - <<'PY'
+          import glob
+          import zipfile
+
+          wheel = glob.glob("dist/*.whl")[0]
+          names = set(zipfile.ZipFile(wheel).namelist())
+          required = {
+              "workbot/templates/config_template.tmpl",
+              "workbot/templates/profile_template.tmpl",
+              "workbot/locales/en.py",
+              "workbot/locales/pt_br.py",
+          }
+          missing = required - names
+          if missing:
+              raise SystemExit(f"missing from wheel: {sorted(missing)}")
+          forbidden = [
+              name
+              for name in names
+              if name in {"config.toml", "profile.toml"}
+              or name.startswith(("tests/", ".workbot/", "scripts/"))
+          ]
+          if forbidden:
+              raise SystemExit(f"forbidden in wheel: {sorted(forbidden)}")
+          print("wheel contents ok")
+          PY
+
+      - name: Run package with uvx
+        run: uvx --from . workbot version
+
   package:
     needs: test
     if: startsWith(github.ref, 'refs/tags/v')
