@@ -63,6 +63,7 @@ jobs:
             throw "bootstrap did not report the invalid WORKBOT_PYTHON"
           }
           Write-Host "bootstrap missing-Python check ok"
+          exit 0
 
   package:
     needs: test
