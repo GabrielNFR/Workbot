@@ -47,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
         for entry in entries:
             label = str(entry["label"]).replace("\t", " ").replace("\n", " ")
             required = "true" if entry["required"] else "false"
+            # CodeQL false positive: this is the env-var name, not its value.
+            # codeql[py/clear-text-logging-sensitive-data]
             print(f"{entry['name']}\t{required}\t{label}")
     else:
         print(json.dumps(entries))
