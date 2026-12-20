@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 - 2026-12-19
+
+### Breaking changes
+
+- Relative `app.data_dir` paths now resolve against the directory containing the selected config file instead of the repository root. A config at the repository root keeps the same `.workbot/` location; configs stored elsewhere must update relative `data_dir` values.
+
+### Features and fixes
 
 - Add Linux one-command setup: `scripts/bootstrap.sh`, automatic loading of `~/.config/workbot/env` in `workbot/runtime.py`, user systemd install/uninstall helpers, and Linux bootstrap checks in CI. Secrets use `~/.config/workbot/env` with mode `600` and no shell profile edit.
 - Make the installed command reach parity with the Windows launcher: `workbot/runtime.py` hydrates secrets, config/profile paths and CA bundle; `bootstrap` registers `WORKBOT_CONFIG`/`WORKBOT_PROFILE`; `WORKBOT_PROFILE` is supported; `fake-run` uses bundled demo data and works from the wheel.
-- Resolve relative `app.data_dir` paths against the directory containing the selected config file, so the installed `workbot` command uses the checkout's `.workbot` database instead of a path under site-packages.
 - Add installable package metadata (`pyproject.toml`) with the `workbot` console entry point, dynamic version, templates as package data, and wheel build/install smoke checks in CI; clone launchers remain supported.
 - Add Windows `scripts/bootstrap.cmd`/`bootstrap.ps1`: Python 3.11+ detection shared with the launcher, `init`, hidden secret prompts saved to the user registry after confirmation, `selftest`, and optional backfill/autostart; `-Check` runs in Windows CI.
 - Add a deterministic hard-requirement gate: explicit `Must have`/`Minimum Requirements`/`Pre-requisites` sections reject before the LLM unless a concrete item matches core/strong; generic terms and truncated descriptions are excluded, preserving the truncation review path.
