@@ -1,6 +1,7 @@
 # WorkBot
 
 [![CI](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/GabrielNFR/Workbot?label=release)](https://github.com/GabrielNFR/Workbot/releases/latest)
 
 [English](README.md) | [Português](README.pt-BR.md)
 
@@ -54,6 +55,10 @@ On Windows, the installed command automatically loads the same user-registry
 secrets and CA bundle as the launcher. The bootstrap also registers
 `WORKBOT_CONFIG` and `WORKBOT_PROFILE` in the user environment, so `workbot`
 works from any directory after a bootstrap.
+
+On Linux, the installed command and `python3 -m workbot` load
+`~/.config/workbot/env` automatically. `scripts/bootstrap.sh` writes that file
+with mode `600` and registers the config/profile paths in it.
 
 The installed command is a snapshot of the package. After updating the
 repository, run `uv tool install . --force --reinstall`; `uvx --from .` always

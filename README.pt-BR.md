@@ -1,6 +1,7 @@
 # WorkBot
 
 [![CI](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielNFR/Workbot/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/GabrielNFR/Workbot?label=release)](https://github.com/GabrielNFR/Workbot/releases/latest)
 
 [English](README.md) | [Português](README.pt-BR.md)
 
@@ -26,7 +27,7 @@ uv tool install .
 workbot version
 ```
 
-Use `uv tool install .` para ter um comando `workbot` permanente. No Windows,
+Rode `uv tool install .` para ter um comando `workbot` permanente. No Windows,
 prefira `.\scripts\workbot.cmd` (ou `bootstrap.cmd`) para o daemon/autostart.
 Para testar o checkout sem instalar:
 
@@ -51,9 +52,13 @@ rodar o comando instalado da raiz do clone usa o mesmo banco `.workbot` do
 launcher.
 
 No Windows, o comando instalado carrega automaticamente os mesmos segredos do
-registro do usuário e o bundle de CA que o launcher. O bootstrap também
+registro do usuário e o bundle de CA que o launcher carrega. O bootstrap também
 registra `WORKBOT_CONFIG` e `WORKBOT_PROFILE` no ambiente do usuário, então o
 `workbot` funciona de qualquer diretório depois de um bootstrap.
+
+No Linux, o comando instalado e o `python3 -m workbot` carregam
+`~/.config/workbot/env` automaticamente. O `scripts/bootstrap.sh` grava esse
+arquivo com modo `600` e registra os caminhos de config/profile nele.
 
 O comando instalado é um snapshot do pacote. Depois de atualizar o repositório,
 rode `uv tool install . --force --reinstall`; `uvx --from .` sempre usa o
