@@ -100,7 +100,7 @@ Pick your platform and follow the step-by-step guide:
 | Windows | [quickstart-windows.md](docs/quickstart-windows.md) | `.\scripts\workbot.cmd <command>` |
 | Linux | [quickstart-linux.md](docs/quickstart-linux.md) | `python3 -m workbot <command>` |
 
-On Windows, `.\scripts\bootstrap.cmd` detects Python, runs `workbot init`, prompts for the secrets with hidden input, validates, and offers `backfill` and autostart. The Linux guide uses the manual steps: create the config/profile, set the secrets, run `config-check` and `selftest`, then `backfill`.
+On Windows, `.\scripts\bootstrap.cmd` detects Python, runs `workbot init`, prompts for the secrets with hidden input, validates, and offers `backfill` and autostart. On Linux, `./scripts/bootstrap.sh` does the same through a Bash script and stores secrets in `~/.config/workbot/env`; the command and systemd read that file.
 
 First time on the Upwork side? [docs/setup-upwork-gmail.md](docs/setup-upwork-gmail.md) walks through Freelancer Plus, alert preferences, the Gmail filter, the app password and the label WorkBot reads.
 
@@ -178,12 +178,12 @@ Matching normalizes accents and separators (`Node.js` = `node js`) and requires 
 ## Tests and CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 199 tests, 100% offline
+python -m unittest discover -s tests -t . -v     # 203 tests, 100% offline
 python -m workbot fake-run                       # deterministic pipeline demo
 python scripts/check_repo_hygiene.py             # secrets and versioned artifacts
 ```
 
-CI (GitHub Actions) runs on Ubuntu and Windows: compile, offline suite, `config-check`, `fake-run`, hygiene, the Windows bootstrap checks and a wheel build/install/`uvx` smoke job. No secrets, no network calls in tests.
+CI (GitHub Actions) runs on Ubuntu and Windows: compile, offline suite, `config-check`, `fake-run`, hygiene, the Linux/Windows bootstrap checks and a wheel build/install/`uvx` smoke job. No secrets, no network calls in tests.
 
 ## Project layout
 
@@ -195,7 +195,7 @@ workbot/            core (config, store, pipeline, dispatch, cli)
   analyze/          rules, llm, prompt
   notify/           telegram, console
 tests/              fixtures and offline tests
-scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, bootstrap_config.py, python-detect, install-autostart, install-task, deploy, check_repo_hygiene
+scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, bootstrap.sh, bootstrap_config.py, python-detect, install-systemd, uninstall-systemd, install-autostart, install-task, deploy, check_repo_hygiene
 docs/architecture.md  flows, data contract, failure modes
 docs/commands.md      full CLI reference
 docs/features.md      complete feature list

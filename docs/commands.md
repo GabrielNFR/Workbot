@@ -433,8 +433,13 @@ SQLite and never changes the profile automatically.
 | `WORKBOT_CONFIG` | Alternative config path |
 | `WORKBOT_PROFILE` | Alternative profile path |
 | `WORKBOT_LANG` | Language override |
-| `WORKBOT_PYTHON` | Explicit interpreter path for the Windows bootstrap and launcher |
+| `WORKBOT_PYTHON` | Explicit interpreter path for the Windows and Linux bootstraps (and the Windows launcher) |
 | `SSL_CERT_FILE` | CA bundle, set by the launcher when needed |
+
+On Linux, the CLI also loads missing variables from
+`~/.config/workbot/env`; `scripts/bootstrap.sh` writes that file with mode
+`600`. On Windows, the installed command hydrates the user registry and the
+launcher also loads the CA bundle.
 
 ## Runtime files
 

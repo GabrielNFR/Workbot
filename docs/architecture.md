@@ -133,9 +133,15 @@ payload size therefore does not depend on the job URL length.
 - Logs in `.workbot/workbot.log`, rotating, same format as the console. Each start records `daemon started (version=..., pid=...)`.
 - A lock file prevents two daemons from polling the same mailbox. `workbot stop` reads `daemon.pid`, signals the process and confirms the lock is free.
 
+## Linux runtime
+
+- `scripts/bootstrap.sh` is the Linux counterpart of the Windows bootstrap: Python 3.11+ detection, `workbot init`, hidden secret prompts, confirmed writes to `~/.config/workbot/env` (mode `600`), `config-check --imap`, `selftest`, and optional `backfill`/systemd autostart. `--check` is non-interactive and side-effect free.
+- `workbot/runtime.py` loads `~/.config/workbot/env` on Linux using a plain `KEY=value` parser with no shell evaluation; existing process variables are never overwritten. The CLI and the installed entry point therefore work without sourcing a shell profile, and systemd reads the same file.
+- `scripts/install-systemd.sh` generates a user unit for the current project root and selected Python, then enables it without starting the daemon; `scripts/uninstall-systemd.sh` disables and removes it.
+
 ## CI/CD
 
-- CI: Ubuntu/Windows matrix (Python 3.13) runs compile, offline tests, `config-check`, `fake-run` and hygiene; Windows also runs `bootstrap.cmd -Check` and the invalid-`WORKBOT_PYTHON` check. A separate Ubuntu wheel job builds/installs the wheel, inspects its contents and runs `fake-run`/`status`/`uvx`.
+- CI: Ubuntu/Windows matrix (Python 3.13) runs compile, offline tests, `config-check`, `fake-run` and hygiene; Windows also runs `bootstrap.cmd -Check` and its invalid-`WORKBOT_PYTHON` check, while Ubuntu runs `bash -n`, `bootstrap.sh --check` and its invalid-`WORKBOT_PYTHON` check. A separate Ubuntu wheel job builds/installs the wheel, inspects its contents and runs `fake-run`/`status`/`uvx`.
 - Release: tag `vX.Y.Z` produces a zip through `git archive`.
 - Manual deploy: SQLite backup, tag checkout, `selftest` (config, database, IMAP, Telegram, LLM), restart the scheduled task or warn to restart the autostart manually, then `status`; automatic rollback to the previous tag if anything fails.
 - Migrations are additive: older code can read the newer database, so a rollback does not corrupt data.

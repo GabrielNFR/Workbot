@@ -1,5 +1,6 @@
 import unittest
 
+from tests.helpers import cleanup_data_dir, make_data_dir
 from workbot.runtime import CA_BUNDLE_CANDIDATES, hydrate_runtime
 
 
@@ -53,14 +54,48 @@ class RuntimeTests(unittest.TestCase):
 
         self.assertEqual(env["SSL_CERT_FILE"], wanted)
 
-    def test_non_windows_is_noop(self) -> None:
+    def test_non_linux_non_windows_is_noop(self) -> None:
         env = {}
 
         hydrate_runtime(
             env,
             read_user_env=lambda name: "should-not-be-read",
             exists=lambda path: True,
+            platform="darwin",
+        )
+
+        self.assertEqual(env, {})
+
+    def test_linux_env_file_hydrates_missing_values(self) -> None:
+        directory = make_data_dir()
+        self.addCleanup(cleanup_data_dir, directory)
+        env_file = directory / "env"
+        env_file.write_text(
+            "# WorkBot secrets\n"
+            "WORKBOT_IMAP_PASSWORD=fixture-value\n"
+            "WORKBOT_CONFIG=/repo/config.toml\n"
+            "WORKBOT_PROFILE=/repo/profile.toml\n"
+            "CUSTOM_PROVIDER_KEY=token with spaces\n"
+            "BAD-NAME=ignored\n",
+            encoding="utf-8",
+        )
+
+        env = {"WORKBOT_IMAP_PASSWORD": "process-value"}
+        hydrate_runtime(env, platform="linux", env_file=env_file)
+
+        self.assertEqual(env["WORKBOT_IMAP_PASSWORD"], "process-value")
+        self.assertEqual(env["WORKBOT_CONFIG"], "/repo/config.toml")
+        self.assertEqual(env["WORKBOT_PROFILE"], "/repo/profile.toml")
+        self.assertEqual(env["CUSTOM_PROVIDER_KEY"], "token with spaces")
+        self.assertNotIn("BAD-NAME", env)
+
+    def test_linux_missing_env_file_is_noop(self) -> None:
+        env = {}
+
+        hydrate_runtime(
+            env,
             platform="linux",
+            env_file="/definitely/not/a/workbot/env",
         )
 
         self.assertEqual(env, {})

@@ -206,9 +206,10 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 199 offline tests, no network in the suite.
+- 203 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene
-  and Windows bootstrap checks; a separate wheel job tests installation and `uvx`.
+  and Linux/Windows bootstrap checks; a separate wheel job tests installation
+  and `uvx`.
 - Repository hygiene check blocks committed databases, logs and secret patterns.
 - Secrets only in environment variables; `config.toml`, `profile.toml` and the
   database are not versioned.

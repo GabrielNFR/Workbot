@@ -441,8 +441,13 @@ guardado no SQLite e nunca altera o perfil automaticamente.
 | `WORKBOT_CONFIG` | Caminho alternativo do config |
 | `WORKBOT_PROFILE` | Caminho alternativo do profile |
 | `WORKBOT_LANG` | Sobrescreve o idioma |
-| `WORKBOT_PYTHON` | Caminho explícito do interpretador para o bootstrap e o launcher do Windows |
+| `WORKBOT_PYTHON` | Caminho explícito do interpretador para os bootstraps Linux/Windows (e o launcher do Windows) |
 | `SSL_CERT_FILE` | Bundle de CA, definido pelo launcher quando necessário |
+
+No Linux, o CLI também carrega variáveis ausentes de
+`~/.config/workbot/env`; o `scripts/bootstrap.sh` grava esse arquivo com modo
+`600`. No Windows, o comando instalado hidrata o registro do usuário e o
+launcher também carrega o bundle de CA.
 
 ## Arquivos de runtime
 

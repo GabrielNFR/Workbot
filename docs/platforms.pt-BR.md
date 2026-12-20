@@ -15,11 +15,11 @@ são definidos e como o processo é encerrado.
 |---|---|---|
 | Instalação | `uv tool install .`; o launcher do clone continua | `uv tool install .`; `python3 -m workbot` continua |
 | Launcher | `workbot` (instalado) ou `scripts\workbot.cmd` | `workbot` (instalado) ou `python3 -m workbot <comando>` |
-| Setup | `scripts\bootstrap.cmd` conduz init, segredos e validação; registra `WORKBOT_CONFIG`/`WORKBOT_PROFILE` | copiar/init config, definir segredos, validar |
-| Interpretador | resolvedor compartilhado: `WORKBOT_PYTHON`, msys, `py -3`, `python` | `python3` da distro (3.11+) |
+| Setup | `scripts\bootstrap.cmd` conduz init, segredos e validação; registra `WORKBOT_CONFIG`/`WORKBOT_PROFILE` | `scripts/bootstrap.sh` conduz init, segredos e validação; grava env file e caminhos de config/profile |
+| Interpretador | resolvedor compartilhado: `WORKBOT_PYTHON`, msys, `py -3`, `python` | `WORKBOT_PYTHON`, `python3`, `python3.x` versionados (3.11+) |
 | Diretório de dados padrão | `%LOCALAPPDATA%\WorkBot` | `~/.local/share/WorkBot` |
-| Segredos | bootstrap pergunta oculto e grava no HKCU após confirmação; o comando instalado lê o HKCU; `setx` alternativa | `export NOME=valor` em `~/.profile` |
-| Autostart | pasta Startup (`install-autostart.ps1`) ou Task Scheduler | unit de usuário do systemd (`scripts/workbot.service`) |
+| Segredos | bootstrap pergunta oculto e grava no HKCU após confirmação; o comando instalado lê o HKCU; `setx` alternativa | bootstrap grava `~/.config/workbot/env` (modo 600); CLI e systemd leem; exports no shell são alternativa |
+| Autostart | pasta Startup (`install-autostart.ps1`) ou Task Scheduler | unit de usuário do systemd via `install-systemd.sh` (template manual `workbot.service`) |
 | Processo oculto | `.vbs` -> `powershell` oculto -> python | serviço systemd |
 | Parar | `.\scripts\workbot.cmd stop` envia SIGTERM, que o Windows converte em TerminateProcess | `python3 -m workbot stop` ou `systemctl --user stop` envia SIGTERM |
 | Lock file | `msvcrt.locking` mais `daemon.pid` | `flock` mais `daemon.pid` |
@@ -55,9 +55,11 @@ export WORKBOT_TELEGRAM_TOKEN="123456:ABC..."
 export OPENROUTER_API_KEY="sk-or-..."
 ```
 
-Coloque essas linhas em `~/.profile` (ou `~/.bashrc`) para persistir. Para o
-systemd, um `EnvironmentFile` com modo `600` mantém as mesmas variáveis fora do
-shell.
+`scripts/bootstrap.sh` grava essas variáveis (mais os caminhos absolutos
+`WORKBOT_CONFIG` e `WORKBOT_PROFILE`) em `~/.config/workbot/env` com modo `600`;
+o CLI carrega o arquivo automaticamente e o systemd o lê via
+`EnvironmentFile`. Se preferir variáveis no shell, coloque os exports em
+`~/.profile`; evite duplicar segredos nos dois lugares.
 Para rodar o comando instalado fora do clone, defina `WORKBOT_CONFIG` e
 `WORKBOT_PROFILE` ou passe `--config`/`--profile`.
 
@@ -71,7 +73,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-autostart.
 
 `install-task.ps1` é a alternativa quando há permissão no Task Scheduler.
 
-O Linux usa uma unit de usuário do systemd. O template está em
+O Linux usa uma unit de usuário do systemd. O instalador gera a unit para a raiz
+atual do projeto e o Python selecionado; o template manual está em
 `scripts/workbot.service`:
 
 ```ini
@@ -91,13 +94,12 @@ EnvironmentFile=-%h/.config/workbot/env
 WantedBy=default.target
 ```
 
-Instalação:
+Instalação (o bootstrap oferece esta etapa; ela habilita o autostart sem
+iniciar o daemon):
 
 ```bash
-mkdir -p ~/.config/systemd/user
-cp scripts/workbot.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now workbot
+bash scripts/install-systemd.sh
+systemctl --user start workbot
 loginctl enable-linger "$USER"   # inicia no boot sem login
 ```
 

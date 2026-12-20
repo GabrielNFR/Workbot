@@ -44,6 +44,32 @@ jobs:
       - name: Repo hygiene (secrets and artifacts)
         run: python scripts/check_repo_hygiene.py
 
+      - name: Linux bootstrap checks
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          bash -n scripts/bootstrap.sh scripts/install-systemd.sh scripts/uninstall-systemd.sh
+          bash scripts/bootstrap.sh --check
+
+      - name: Linux bootstrap missing Python check
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set +e
+          output="$(WORKBOT_PYTHON=/does/not/exist bash scripts/bootstrap.sh --check 2>&1)"
+          code=$?
+          set -e
+          if [ "$code" -eq 0 ]; then
+            echo "bootstrap should fail when WORKBOT_PYTHON is invalid" >&2
+            exit 1
+          fi
+          if ! printf '%s\n' "$output" | grep -q 'WORKBOT_PYTHON'; then
+            printf '%s\n' "$output" >&2
+            echo "bootstrap did not report the invalid WORKBOT_PYTHON" >&2
+            exit 1
+          fi
+          echo "bootstrap missing-Python check ok"
+
       - name: Windows bootstrap check
         if: runner.os == 'Windows'
         shell: pwsh

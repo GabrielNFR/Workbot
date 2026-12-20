@@ -6,8 +6,9 @@ Do zero a um daemon rodando no Linux. Os comandos rodam no terminal, a partir
 da raiz do projeto.
 
 O guia usa o clone (`python3 -m workbot`). Opcionalmente, instale o comando
-com `uv tool install .` e use `workbot`; veja o README para o comportamento do
-comando instalado.
+com `uv tool install .` e use `workbot`; o bootstrap registra os caminhos de
+config/profile e o CLI lê `~/.config/workbot/env`, então o comando instalado
+também funciona fora do clone.
 
 ## 1. Requisitos
 
@@ -17,32 +18,13 @@ comando instalado.
 - Conta no Gmail com verificação em duas etapas, ou outro provedor IMAP.
 - Conta no Telegram e um token de bot.
 
-## 2. Pegue o projeto e crie os configs
+## 2. Pegue o projeto
 
 ```bash
 cd ~
 git clone https://github.com/GabrielNFR/Workbot.git WorkBot
 cd WorkBot
-python3 -m workbot init
 ```
-
-O assistente pergunta idioma, usuário IMAP, label do Gmail, chat id opcional do
-Telegram, modo dry-run e os campos do perfil. Ele cria `config.toml` e
-`profile.toml`, valida os dois pelos loaders normais e imprime o checklist de
-segredos. Arquivos existentes são recusados sem `--force`.
-
-Alternativa manual:
-
-```bash
-cp config.example.toml config.toml
-cp profile.example.toml profile.toml
-nano config.toml
-nano profile.toml
-```
-
-Nesse caminho, defina pelo menos `imap.user`, `imap.mailbox`, o
-`[telegram].chat_id` opcional, `[app].language`, `notify.dry_run` e os valores,
-skills e dealbreakers do perfil.
 
 ## 3. Crie a senha de app e o bot
 
@@ -56,22 +38,35 @@ Telegram: fale com o [@BotFather](https://t.me/BotFather), envie `/newbot`,
 guarde o token, abra o bot e aperte Start. Pegue seu id numérico com o
 [@userinfobot](https://t.me/userinfobot).
 
-## 4. Defina os segredos
-
-Temporariamente no shell atual:
+## 4. Rode o bootstrap
 
 ```bash
-export WORKBOT_IMAP_PASSWORD="xxxx xxxx xxxx xxxx"
-export WORKBOT_TELEGRAM_TOKEN="123456:ABC..."
-export OPENROUTER_API_KEY="sk-or-..."
-export DEEPSEEK_API_KEY="sk-..."
+./scripts/bootstrap.sh
 ```
 
-Para persistir, coloque as mesmas linhas em `~/.profile` e rode
-`source ~/.profile`. Para o systemd, o template lê
-`~/.config/workbot/env`.
+O bootstrap detecta Python 3.11+ (`WORKBOT_PYTHON`, depois `python3` e
+comandos versionados), roda `workbot init` quando `config.toml` e
+`profile.toml` não existem, e pede os segredos com entrada oculta. Ele mostra
+apenas os nomes das variáveis, pede confirmação e grava em
+`~/.config/workbot/env` com modo `600`, junto com os caminhos absolutos
+`WORKBOT_CONFIG` e `WORKBOT_PROFILE`. Depois roda `config-check --imap` e
+`selftest`, e oferece `backfill` e autostart opcional via systemd.
+
+O CLI carrega esse env file automaticamente no Linux; não há edição de
+profile do shell. O `systemd` lê o mesmo arquivo. Arquivos de config/profile
+existentes não são sobrescritos. Para uma checagem não interativa (usada no CI):
+
+```bash
+./scripts/bootstrap.sh --check
+```
+
+Alternativa manual: rode `python3 -m workbot init`, defina as variáveis no
+shell atual ou em `~/.config/workbot/env`, e rode `config-check` e `selftest`
+você mesmo.
 
 ## 5. Valide
+
+O bootstrap já roda estes comandos. Para conferir depois:
 
 ```bash
 python3 -m workbot config-check
@@ -82,6 +77,8 @@ Esperado: `ok` para banco, IMAP e Telegram; `skip` para o que não estiver
 configurado. `fail` significa algo para corrigir.
 
 ## 6. Primeira leitura, sem notificações
+
+O bootstrap oferece `backfill`. Se você pulou:
 
 ```bash
 python3 -m workbot backfill
@@ -117,19 +114,20 @@ O daemon faz polling a cada 2 minutos, atende comandos do Telegram e grava
 
 ## 9. Início automático no login com systemd
 
+O bootstrap oferece esta etapa; para instalar manualmente depois do setup:
+
 ```bash
-mkdir -p ~/.config/systemd/user ~/.config/workbot
-cp scripts/workbot.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user enable --now workbot
-loginctl enable-linger "$USER"
+bash scripts/install-systemd.sh
 ```
 
-A unit assume o projeto em `~/WorkBot`. Se o seu estiver em outro lugar, edite
-`WorkingDirectory` na unit. Os segredos vão em `~/.config/workbot/env`, um
-`NOME=valor` por linha, com `chmod 600`.
+Ele gera `~/.config/systemd/user/workbot.service` com a raiz atual do projeto e
+o Python selecionado, recarrega o user manager e habilita a unit sem iniciar o
+daemon. Os segredos já estão em `~/.config/workbot/env` (modo `600`) desde o
+bootstrap. Inicie com:
 
 ```bash
+systemctl --user start workbot
+loginctl enable-linger "$USER"   # opcional: iniciar no boot sem login
 systemctl --user status workbot
 journalctl --user -u workbot -f
 ```
@@ -165,8 +163,8 @@ Não suba um segundo `daemon`: o lock recusa.
 | `.workbot/workbot.db` | banco SQLite |
 | `.workbot/workbot.log` | log |
 | `.workbot/daemon.pid` | PID do daemon em execução |
-| `~/.config/systemd/user/workbot.service` | unit de autostart |
-| `~/.config/workbot/env` | segredos para o systemd |
+| `~/.config/systemd/user/workbot.service` | unit de autostart gerada pelo instalador |
+| `~/.config/workbot/env` | segredos e caminhos de config/profile para o CLI e o systemd |
 
 Mantenha o diretório de dados privado:
 
@@ -182,6 +180,6 @@ chmod 700 .workbot
   aparecer erro de verificação, instale `ca-certificates`.
 - **O serviço reinicia sem parar**: veja `journalctl --user -u workbot -n 50` e
   rode `python3 -m workbot selftest` na raiz do projeto.
-- **Segredos faltando no systemd**: eles não vêm do shell; coloque em
-  `~/.config/workbot/env`.
+- **Segredos faltando no systemd**: eles não vêm do shell; rode o bootstrap ou
+  coloque em `~/.config/workbot/env`.
 - **Segundo daemon**: `python3 -m workbot stop` e suba uma vez.

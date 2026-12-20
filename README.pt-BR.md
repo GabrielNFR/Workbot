@@ -99,7 +99,7 @@ Escolha a sua plataforma e siga o guia passo a passo:
 | Windows | [quickstart-windows.pt-BR.md](docs/quickstart-windows.pt-BR.md) | `.\scripts\workbot.cmd <comando>` |
 | Linux | [quickstart-linux.pt-BR.md](docs/quickstart-linux.pt-BR.md) | `python3 -m workbot <comando>` |
 
-No Windows, `.\scripts\bootstrap.cmd` detecta o Python, roda `workbot init`, pede os segredos com entrada oculta, valida e oferece `backfill` e autostart. No Linux, o guia segue os passos manuais: criar config/profile, definir os segredos, rodar `config-check` e `selftest`, e então `backfill`.
+No Windows, `.\scripts\bootstrap.cmd` detecta o Python, roda `workbot init`, pede os segredos com entrada oculta, valida e oferece `backfill` e autostart. No Linux, `./scripts/bootstrap.sh` faz o mesmo via Bash e grava os segredos em `~/.config/workbot/env`; o comando e o systemd leem esse arquivo.
 
 Primeira vez no lado do Upwork? [docs/setup-upwork-gmail.pt-BR.md](docs/setup-upwork-gmail.pt-BR.md) mostra Freelancer Plus, preferências do alerta, filtro do Gmail, senha de app e o label que o WorkBot lê.
 
@@ -177,12 +177,12 @@ O matching normaliza acentos e separadores (`Node.js` = `node js`) e exige front
 ## Testes e CI
 
 ```bash
-python -m unittest discover -s tests -t . -v     # 199 testes, 100% offline
+python -m unittest discover -s tests -t . -v     # 203 testes, 100% offline
 python -m workbot fake-run                       # demo determinística do pipeline
 python scripts/check_repo_hygiene.py             # segredos e artefatos versionados
 ```
 
-O CI (GitHub Actions) roda em Ubuntu e Windows: compile, suíte offline, `config-check`, `fake-run`, higiene, os checks do bootstrap do Windows e um job de wheel com instalação e smoke de `uvx`. Nenhum segredo, nenhuma chamada de rede nos testes.
+O CI (GitHub Actions) roda em Ubuntu e Windows: compile, suíte offline, `config-check`, `fake-run`, higiene, os checks de bootstrap do Linux e do Windows e um job de wheel com instalação e smoke de `uvx`. Nenhum segredo, nenhuma chamada de rede nos testes.
 
 ## Estrutura
 
@@ -194,7 +194,7 @@ workbot/            núcleo (config, store, pipeline, dispatch, cli)
   analyze/          rules, llm, prompt
   notify/           telegram, console
 tests/              fixtures e testes offline
-scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, bootstrap_config.py, python-detect, install-autostart, install-task, deploy, check_repo_hygiene
+scripts/            workbot.cmd/.ps1, bootstrap.cmd/.ps1, bootstrap.sh, bootstrap_config.py, python-detect, install-systemd, uninstall-systemd, install-autostart, install-task, deploy, check_repo_hygiene
 docs/architecture.md  fluxos, contrato de dados, modos de falha (inglês)
 docs/features.md      lista completa de features (inglês)
 docs/commands.pt-BR.md      referência completa do CLI
