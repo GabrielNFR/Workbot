@@ -206,7 +206,7 @@ and the step-by-step guides are [Windows](quickstart-windows.md) and
 
 ## Quality and security
 
-- 203 offline tests, no network in the suite.
+- 204 offline tests, no network in the suite.
 - CI on Ubuntu and Windows: compile, tests, config check, offline demo, hygiene
   and Linux/Windows bootstrap checks; a separate wheel job tests installation
   and `uvx`.

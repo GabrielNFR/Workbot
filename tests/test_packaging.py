@@ -26,6 +26,14 @@ class PackagingTests(unittest.TestCase):
         self.assertIn("templates/*.eml", tool["package-data"]["workbot"])
         self.assertEqual(tool["packages"]["find"]["include"], ["workbot*"])
 
+    def test_demo_fixture_matches_test_fixture(self) -> None:
+        demo = PROJECT_ROOT / "workbot" / "templates" / "sample_alert.eml"
+        test_fixture = (
+            PROJECT_ROOT / "tests" / "fixtures" / "emails" / "sample_alert.eml"
+        )
+
+        self.assertEqual(demo.read_bytes(), test_fixture.read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()

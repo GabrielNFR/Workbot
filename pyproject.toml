@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -9,7 +9,8 @@ description = "Personal Upwork job filter: rules, LLM scoring and Telegram alert
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{name = "Gabriel Neves Ferreira da Rocha"}]
 
 [project.urls]
